@@ -1,4 +1,4 @@
-import { boolean, integer, jsonb, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core'
+import { boolean, integer, jsonb, pgTable, serial, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 
 export const products = pgTable('products', {
   id: serial('id').primaryKey(),
@@ -11,6 +11,7 @@ export const products = pgTable('products', {
   image: text('image').notNull(),
   imageAlt: text('image_alt').notNull(),
   edition: text('edition').notNull(),
+  availability: text('availability').notNull().default('preorder_open'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
@@ -28,16 +29,58 @@ export const submissions = pgTable('submissions', {
 
 export const orders = pgTable('orders', {
   id: serial('id').primaryKey(),
+  reference: text('reference').notNull().unique(),
   email: text('email').notNull(),
   name: text('name').notNull(),
   address: text('address').notNull(),
   phone: text('phone').notNull().default(''),
   deliveryZone: text('delivery_zone').notNull().default(''),
+  state: text('state').notNull().default(''),
+  deliveryInstructions: text('delivery_instructions').notNull().default(''),
   items: jsonb('items').notNull(),
   totalUsd: integer('total_usd').notNull(),
   totalNgn: integer('total_ngn').notNull(),
+  deliveryFeeNgn: integer('delivery_fee_ngn').notNull().default(0),
+  paymentStatus: text('payment_status').notNull().default('pending'),
+  fulfilmentStatus: text('fulfilment_status').notNull().default('order_confirmed'),
+  paystackReference: text('paystack_reference'),
+  paidAt: timestamp('paid_at', { withTimezone: true }),
+  trackingReference: text('tracking_reference'),
+  trackingCarrier: text('tracking_carrier'),
+  fulfilmentNotes: text('fulfilment_notes').notNull().default(''),
   status: text('status').notNull().default('received'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const paymentEvents = pgTable('payment_events', {
+  id: serial('id').primaryKey(),
+  orderId: integer('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  reference: text('reference').notNull(),
+  event: text('event').notNull(),
+  payload: jsonb('payload').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [uniqueIndex('payment_events_reference_event_idx').on(table.reference, table.event)])
+
+export const shippingZones = pgTable('shipping_zones', {
+  id: serial('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  name: text('name').notNull(),
+  feeNgn: integer('fee_ngn').notNull(),
+  estimatedDelivery: text('estimated_delivery').notNull().default(''),
+  active: boolean('active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const preorders = pgTable('preorders', {
+  id: serial('id').primaryKey(),
+  collectionSlug: text('collection_slug').notNull().unique(),
+  status: text('status').notNull().default('closed'),
+  opensAt: timestamp('opens_at', { withTimezone: true }),
+  closesAt: timestamp('closes_at', { withTimezone: true }),
+  minimumThreshold: integer('minimum_threshold').notNull().default(1),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
 export const productImages = pgTable('product_images', {
@@ -88,7 +131,34 @@ export const creators = pgTable('creators', {
 export const newsletterSubscribers = pgTable('newsletter_subscribers', {
   id: serial('id').primaryKey(),
   email: text('email').notNull().unique(),
-  consented: boolean('consented').notNull().default(true),
+  consented: boolean('consented').notNull().default(false),
+  consentedAt: timestamp('consented_at', { withTimezone: true }),
+  unsubscribedAt: timestamp('unsubscribed_at', { withTimezone: true }),
   source: text('source').notNull().default('homepage'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const contentSettings = pgTable('content_settings', {
+  id: serial('id').primaryKey(),
+  key: text('key').notNull().unique(),
+  value: jsonb('value').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const adminNotifications = pgTable('admin_notifications', {
+  id: serial('id').primaryKey(),
+  event: text('event').notNull(),
+  recipient: text('recipient').notNull().default(''),
+  status: text('status').notNull().default('pending'),
+  detail: text('detail').notNull().default(''),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const preorderAudit = pgTable('preorder_audit', {
+  id: serial('id').primaryKey(),
+  collectionSlug: text('collection_slug').notNull(),
+  action: text('action').notNull(),
+  beforeValue: jsonb('before_value'),
+  afterValue: jsonb('after_value').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })

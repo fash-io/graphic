@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { lineKey, MAX_QUANTITY_PER_LINE, useBag } from "@/lib/bag";
-import { formatNgn, formatUsd } from "@/lib/money";
+import { formatNgn } from "@/lib/money";
 
 const quantityOptions = Array.from(
   { length: MAX_QUANTITY_PER_LINE },
@@ -28,10 +28,6 @@ export default function BagDrawer() {
 
   const totalNgn = items.reduce(
     (sum, item) => sum + item.priceNgn * item.quantity,
-    0,
-  );
-  const totalUsd = items.reduce(
-    (sum, item) => sum + item.priceUsd * item.quantity,
     0,
   );
 
@@ -80,7 +76,7 @@ export default function BagDrawer() {
                   key={lineKey(item)}
                   className="grid grid-cols-[88px_1fr] gap-4 border-b border-ink pb-5"
                 >
-                  <div className="relative aspect-[4/5] overflow-hidden border border-ink bg-paper">
+                  <div className="relative aspect-4/5 overflow-hidden border border-ink bg-paper">
                     <Image
                       src={item.image}
                       alt=""
@@ -140,7 +136,7 @@ export default function BagDrawer() {
 
             <div className="mt-auto flex flex-col gap-4 border-t border-ink pt-4">
               <div className="flex items-baseline justify-between gap-4">
-                <span className="text-xs tracking-[0.1em]">
+                <span className="text-xs tracking-widest">
                   {units} {units === 1 ? "shirt" : "shirts"}
                 </span>
                 <span className="font-display text-3xl">
@@ -148,7 +144,7 @@ export default function BagDrawer() {
                 </span>
               </div>
               <p className="text-right text-sm">
-                {formatUsd(totalUsd)} outside Nigeria
+                Delivery is calculated separately at checkout.
               </p>
               <Link
                 href="/checkout"

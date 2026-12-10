@@ -1,11 +1,11 @@
-'use client'
+"use client";
 
-import { ShoppingBag } from 'lucide-react'
-import { useBag } from '@/lib/bag'
+import { ShoppingBag } from "lucide-react";
+import { useBag } from "@/lib/bag";
 
 export default function BagButton() {
-  const { units, openBag } = useBag()
-  const label = units === 1 ? 'shirt' : 'shirts'
+  const { units, openBag } = useBag();
+  const label = units === 1 ? "shirt" : "shirts";
 
   return (
     <button
@@ -16,8 +16,8 @@ export default function BagButton() {
     >
       <ShoppingBag size={16} aria-hidden="true" /> BAG
       <b className="grid size-[25px] place-items-center rounded-full border border-current text-[9px]">
-        {units.toString().padStart(2, '0')}
+        {units.toString().padStart(2, "0")}
       </b>
     </button>
-  )
+  );
 }

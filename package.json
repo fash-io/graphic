@@ -7,11 +7,17 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "db:setup": "node scripts/setup-neon.mjs"
+    "lint": "eslint .",
+    "db:setup": "node scripts/setup-neon.mjs",
+    "db:migrate": "node scripts/migrate.mjs",
+    "test": "node --test tests/*.test.mjs && tsc --noEmit --incremental false"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1187.0",
     "@base-ui/react": "^1.5.0",
+    "@better-auth/drizzle-adapter": "^1.7.30",
     "@vercel/analytics": "1.6.1",
+    "better-auth": "^1.7.30",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
@@ -30,6 +36,9 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10.16.0",
+    "eslint-config-next": "^16.4.6",
     "postcss": "^8.5",
     "tailwindcss": "^4.3.3",
     "typescript": "5.7.3"

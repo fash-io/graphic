@@ -86,7 +86,7 @@ export default function CreatorGallery() {
           {submissions.map((item) => (
             <li key={item.serial}>
               <figure className="w-[min(320px,72vw)]">
-                <div className="relative aspect-[4/5] overflow-hidden bg-[#dedbd3]">
+                <div className="relative aspect-4/5 overflow-hidden bg-[#dedbd3]">
                   <Image
                     src={item.image}
                     alt={item.alt}
@@ -105,7 +105,7 @@ export default function CreatorGallery() {
                     </small>
                     <h3 className="mt-2 font-display text-xl">{item.title}</h3>
                   </div>
-                  <span className="text-[10px]">{item.handle}</span>
+                  <span className="text-[40px]">{item.handle}</span>
                 </figcaption>
               </figure>
             </li>

@@ -30,7 +30,7 @@ function ProductImageContent({
         className={`object-cover ${image.placeholder ? "opacity-40 grayscale-[.35] contrast-[.82]" : ""}`}
       />
       {image.placeholder && (
-        <span className="absolute left-1/2 top-1/2 z-2 w-max max-w-[80%] -translate-x-1/2 -translate-y-1/2 -rotate-3 border border-ink bg-paper px-3.5 py-3 text-center text-[10px] uppercase tracking-[.08em]">
+        <span className="absolute left-1/2 top-1/2 z-2 w-max max-w-[80%] -translate-x-1/2 -translate-y-1/2 -rotate-3 border border-ink bg-paper px-3.5 py-3 text-center text-[40px] uppercase tracking-[.08em]">
           Photography pending
         </span>
       )}
@@ -55,7 +55,7 @@ export default function ProductImages({
   if (images.length === 1) {
     return (
       <div
-        className="relative aspect-[1.08] min-h-[680px] overflow-hidden bg-[#dedbd3] max-md:min-h-0 max-md:aspect-[4/5]"
+        className="relative aspect-[1.08] min-h-170 overflow-hidden bg-[#dedbd3] max-md:min-h-0 max-md:aspect-4/5"
         role="group"
         aria-label={`${name} product image`}
       >
@@ -73,7 +73,7 @@ export default function ProductImages({
 
     return (
       <div
-        className="grid min-h-[680px] grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-center gap-3 bg-[#dedbd3] max-md:min-h-0 max-md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] max-md:gap-2 max-md:p-2"
+        className="grid min-h-170 grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-center gap-3 bg-[#dedbd3] max-md:min-h-0 max-md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] max-md:gap-2 max-md:p-2"
         role="group"
         aria-label={`${name} product images`}
       >
@@ -81,7 +81,7 @@ export default function ProductImages({
           type="button"
           onClick={() => setLargeImageIndex(smallImageIndex)}
           aria-label={`Swap the image sizes; ${images[largeImageIndex].label} is currently larger`}
-          className="relative h-full min-h-[656px] overflow-hidden border-0 bg-transparent p-0 text-left transition-all duration-300 max-md:min-h-0 max-md:aspect-[4/5]"
+          className="relative h-full min-h-164 overflow-hidden border-0 bg-transparent p-0 text-left transition-all duration-300 max-md:min-h-0 max-md:aspect-4/5"
         >
           <ProductImageContent
             image={images[largeImageIndex]}
@@ -93,7 +93,7 @@ export default function ProductImages({
           type="button"
           onClick={() => setLargeImageIndex(smallImageIndex)}
           aria-label={`Swap the image sizes; ${images[largeImageIndex].label} is currently larger`}
-          className="relative mx-auto aspect-4/5 rotate-12 scale-90 w-full max-w-[250px] overflow-hidden border-0 bg-transparent p-0 text-left transition-all duration-300 max-md:max-w-none"
+          className="relative mx-auto aspect-4/5 rotate-12 scale-90 w-full max-w-62.5 overflow-hidden border-0 bg-transparent p-0 text-left transition-all duration-300 max-md:max-w-none"
         >
           <ProductImageContent
             image={images[smallImageIndex]}
@@ -106,13 +106,13 @@ export default function ProductImages({
 
   return (
     <div
-      className="grid min-h-[680px] grid-cols-2 bg-[#dedbd3] max-md:min-h-0 max-md:gap-2 gap-3"
+      className="grid min-h-170 grid-cols-2 bg-[#dedbd3] max-md:min-h-0 max-md:gap-2 gap-3"
       role="group"
       aria-label={`${name} product images`}
     >
       {images.slice(0, 4).map((image, index) => (
         <div
-          className="relative aspect-[4/5] overflow-hidden"
+          className="relative aspect-4/5 overflow-hidden"
           key={`${image.label}-${index}`}
         >
           <ProductImageContent

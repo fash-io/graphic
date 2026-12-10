@@ -1,9 +1,10 @@
+import { DEFAULT_STANDARD_TEE_PRICE_NGN } from "./pricing-config.mjs";
+
 export type CatalogProduct = {
   id: number
   slug: string
   name: string
   category: string
-  priceUsd: number
   priceNgn: number
   note: string
   image: string
@@ -24,8 +25,7 @@ export const catalog: CatalogProduct[] = [
     slug: 'copy-machine-romance',
     name: 'Copy Machine Romance',
     category: 'RAW',
-    priceUsd: 28,
-    priceNgn: 43500,
+    priceNgn: DEFAULT_STANDARD_TEE_PRICE_NGN,
     note: 'A love letter with bad registration.',
     image: '/products/copy-machine-romance.png',
     imageAlt: 'Ivory T-shirt with a rough red and black heart print.',
@@ -40,8 +40,7 @@ export const catalog: CatalogProduct[] = [
     slug: 'flower-with-teeth',
     name: 'Flower With Teeth',
     category: 'POP',
-    priceUsd: 28,
-    priceNgn: 43500,
+    priceNgn: DEFAULT_STANDARD_TEE_PRICE_NGN,
     note: 'Cute until you get too close.',
     image: '/products/flower-with-teeth.png',
     imageAlt: 'Black T-shirt with a bright yellow grinning flower print.',
@@ -57,8 +56,7 @@ export const catalog: CatalogProduct[] = [
     slug: 'something-is-wrong',
     name: 'Something Is Wrong',
     category: 'ODD',
-    priceUsd: 30,
-    priceNgn: 46500,
+    priceNgn: DEFAULT_STANDARD_TEE_PRICE_NGN,
     note: 'No further explanation.',
     image: '/products/something-is-wrong.png',
     imageAlt: 'Black T-shirt with a strange red and cream face print.',
@@ -75,8 +73,7 @@ export const catalog: CatalogProduct[] = [
     slug: 'too-much-feeling',
     name: 'Too Much Feeling',
     category: 'TYPE',
-    priceUsd: 28,
-    priceNgn: 43500,
+    priceNgn: DEFAULT_STANDARD_TEE_PRICE_NGN,
     note: 'For wearing on the outside.',
     image: '/products/too-much-feeling.png',
     imageAlt: 'Dusty pink T-shirt with an expressive red heart print.',

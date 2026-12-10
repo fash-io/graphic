@@ -3,28 +3,55 @@
 import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { lineKey, useBag } from "@/lib/bag";
-import { formatNgn, formatUsd } from "@/lib/money";
+import { formatNgn } from "@/lib/money";
+import { track } from "@vercel/analytics/react";
+import { calculateNgnOrderTotal } from "@/lib/pricing-config.mjs";
 
-type CheckoutStatus = "idle" | "submitting" | "done" | "error";
+type CheckoutStatus = "idle" | "submitting" | "error";
+type ShippingZone = {
+  slug: string;
+  name: string;
+  feeNgn: number;
+  estimatedDelivery: string;
+};
+type PaymentReview = {
+  authorizationUrl: string;
+  totalNgn: number;
+  deliveryFeeNgn: number;
+  amountNgn: number;
+};
 
-export default function CheckoutForm() {
+export default function CheckoutForm({
+  standardPriceNgn,
+  shippingZones,
+}: {
+  standardPriceNgn: number;
+  shippingZones: ShippingZone[];
+}) {
   const { items, units, clearBag } = useBag();
   const [status, setStatus] = useState<CheckoutStatus>("idle");
   const [message, setMessage] = useState("");
+  const [paymentReview, setPaymentReview] = useState<PaymentReview | null>(null);
+  const [selectedZone, setSelectedZone] = useState("");
   const nameId = useId();
   const emailId = useId();
   const addressId = useId();
   const phoneId = useId();
   const zoneId = useId();
+  const stateId = useId();
+  const instructionsId = useId();
 
-  const totalNgn = items.reduce(
-    (sum, item) => sum + item.priceNgn * item.quantity,
-    0,
+  const totalNgn = calculateNgnOrderTotal(units, standardPriceNgn, 0).subtotalNgn;
+  const selectedShippingZone = shippingZones.find(
+    (zone) => zone.slug === selectedZone,
   );
-  const totalUsd = items.reduce(
-    (sum, item) => sum + item.priceUsd * item.quantity,
-    0,
-  );
+  const estimatedTotalNgn = selectedShippingZone
+    ? calculateNgnOrderTotal(
+        units,
+        standardPriceNgn,
+        selectedShippingZone.feeNgn,
+      ).amountNgn
+    : null;
   const isSubmitting = status === "submitting";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -42,6 +69,8 @@ export default function CheckoutForm() {
         address: details.get("address"),
         phone: details.get("phone"),
         zone: details.get("zone"),
+        state: details.get("state"),
+        deliveryInstructions: details.get("deliveryInstructions"),
         items: items.map((item) => ({
           slug: item.slug,
           size: item.size,
@@ -49,37 +78,36 @@ export default function CheckoutForm() {
         })),
       }),
     });
-    const result: { id?: number; error?: string } = await response
+    const result: {
+      id?: number;
+      authorizationUrl?: string;
+      totalNgn?: number;
+      deliveryFeeNgn?: number;
+      amountNgn?: number;
+      error?: string;
+    } = await response
       .json()
       .catch(() => ({}));
 
-    if (!response.ok || !result.id) {
+    if (
+      !response.ok ||
+      !result.id ||
+      !result.authorizationUrl ||
+      !Number.isSafeInteger(result.totalNgn) ||
+      !Number.isSafeInteger(result.deliveryFeeNgn) ||
+      !Number.isSafeInteger(result.amountNgn)
+    ) {
       setStatus("error");
       setMessage(result.error ?? "Something went wrong. Try again.");
       return;
     }
 
-    clearBag();
-    setStatus("done");
-    setMessage(
-      `Order #${result.id} is in. We will be in touch about delivery.`,
-    );
-  }
-
-  if (status === "done") {
-    return (
-      <div className="flex flex-col gap-6">
-        <p role="status" className="text-lg leading-relaxed text-ink">
-          {message}
-        </p>
-        <Link
-          href="/shop"
-          className="inline-flex min-h-12 items-center justify-center bg-ink px-4 text-[10px] uppercase tracking-[.08em] text-paper"
-        >
-          Back to the shop
-        </Link>
-      </div>
-    );
+    setPaymentReview({
+      authorizationUrl: result.authorizationUrl,
+      totalNgn: result.totalNgn!,
+      deliveryFeeNgn: result.deliveryFeeNgn!,
+      amountNgn: result.amountNgn!,
+    });
   }
 
   if (items.length === 0) {
@@ -117,7 +145,7 @@ export default function CheckoutForm() {
               <span>
                 {item.name} / {item.size} &times; {item.quantity}
               </span>
-              <span>{formatNgn(item.priceNgn * item.quantity)}</span>
+              <span>{formatNgn(standardPriceNgn * item.quantity)}</span>
             </li>
           ))}
         </ul>
@@ -130,21 +158,89 @@ export default function CheckoutForm() {
               {formatNgn(totalNgn)}
             </span>
           </div>
-          <p className="text-right text-sm text-ink">
-            {formatUsd(totalUsd)} outside Nigeria
+          <dl className="grid gap-2 border-t border-ink pt-3 text-sm text-ink">
+            <div className="flex justify-between gap-4">
+              <dt>Delivery</dt>
+              <dd>
+                {selectedShippingZone
+                  ? formatNgn(selectedShippingZone.feeNgn)
+                  : "Select a delivery zone"}
+              </dd>
+            </div>
+            {selectedShippingZone && (
+              <div className="flex justify-between gap-4 font-bold">
+                <dt>Total before payment</dt>
+                <dd>{formatNgn(estimatedTotalNgn!)}</dd>
+              </div>
+            )}
+          </dl>
+          <p className="text-right text-xs text-[#706d66]">
+            Delivery is charged separately. You will review the exact total before going to Paystack.
           </p>
         </div>
       </section>
 
+      {paymentReview && (
+        <section
+          aria-labelledby="payment-review-title"
+          className="flex flex-col gap-5 border border-ink bg-[#e6e2d8] p-5 md:col-start-2"
+        >
+          <h2 id="payment-review-title" className="font-display text-2xl">
+            Review your total
+          </h2>
+          <dl className="grid gap-3 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt>Shirts</dt>
+              <dd>{formatNgn(paymentReview.totalNgn)}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt>Delivery</dt>
+              <dd>{formatNgn(paymentReview.deliveryFeeNgn)}</dd>
+            </div>
+            <div className="flex justify-between gap-4 border-t border-ink pt-3 text-base font-bold">
+              <dt>Total payable</dt>
+              <dd>{formatNgn(paymentReview.amountNgn)}</dd>
+            </div>
+          </dl>
+          <p className="text-sm leading-relaxed">
+            Paystack will charge the total shown above. No payment has been made yet.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              track("begin_checkout", { units, totalNgn: paymentReview.amountNgn });
+              clearBag();
+              window.location.assign(paymentReview.authorizationUrl);
+            }}
+            className="flex min-h-12 items-center justify-between bg-purple px-5 py-4 text-left text-[12px] tracking-[0.12em] text-paper transition-colors hover:bg-ink"
+          >
+            <span>Proceed to Paystack — {formatNgn(paymentReview.amountNgn)}</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPaymentReview(null);
+              setStatus("idle");
+              setMessage("");
+            }}
+            className="w-fit border-b border-ink py-2 text-[10px] font-bold uppercase tracking-[.1em]"
+          >
+            Change delivery details
+          </button>
+        </section>
+      )}
+
       <form
         onSubmit={handleSubmit}
+        hidden={Boolean(paymentReview)}
         className="flex flex-col gap-5"
         aria-label="Delivery details"
       >
         <div className="flex flex-col gap-2">
           <label
             htmlFor={nameId}
-            className="text-[11px] tracking-[0.1em] text-ink"
+            className="text-[11px] tracking-widest text-ink"
           >
             Full name
           </label>
@@ -161,7 +257,7 @@ export default function CheckoutForm() {
         <div className="flex flex-col gap-2">
           <label
             htmlFor={emailId}
-            className="text-[11px] tracking-[0.1em] text-ink"
+            className="text-[11px] tracking-widest text-ink"
           >
             Email
           </label>
@@ -179,7 +275,7 @@ export default function CheckoutForm() {
           <div className="flex flex-col gap-2">
             <label
               htmlFor={phoneId}
-              className="text-[11px] tracking-[0.1em] text-ink"
+              className="text-[11px] tracking-widest text-ink"
             >
               Phone
             </label>
@@ -194,9 +290,23 @@ export default function CheckoutForm() {
             />
           </div>
           <div className="flex flex-col gap-2">
+            <label htmlFor={stateId} className="text-[11px] tracking-widest text-ink">
+              State
+            </label>
+            <input
+              id={stateId}
+              name="state"
+              type="text"
+              required
+              autoComplete="address-level1"
+              maxLength={100}
+              className="border border-ink bg-paper px-3 py-2 text-sm text-ink"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
             <label
               htmlFor={zoneId}
-              className="text-[11px] tracking-[0.1em] text-ink"
+              className="text-[11px] tracking-widest text-ink"
             >
               Delivery zone
             </label>
@@ -204,22 +314,38 @@ export default function CheckoutForm() {
               id={zoneId}
               name="zone"
               required
+              value={selectedZone}
+              onChange={(event) => setSelectedZone(event.target.value)}
               className="border border-ink bg-paper px-3 py-2 text-sm text-ink"
-              defaultValue=""
             >
               <option value="" disabled>
                 Select a zone
               </option>
-              <option value="lagos">Lagos</option>
-              <option value="other-nigeria">Other Nigeria</option>
-              <option value="pickup">Pickup — if confirmed</option>
+              {shippingZones.map((zone) => (
+                <option key={zone.slug} value={zone.slug}>
+                  {zone.name} — {formatNgn(zone.feeNgn)}
+                  {zone.estimatedDelivery ? ` (${zone.estimatedDelivery})` : ""}
+                </option>
+              ))}
             </select>
+          </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor={instructionsId} className="text-[11px] tracking-widest text-ink">
+              Delivery instructions (optional)
+            </label>
+            <textarea
+              id={instructionsId}
+              name="deliveryInstructions"
+              rows={2}
+              maxLength={300}
+              className="border border-ink bg-paper px-3 py-2 text-sm text-ink"
+            />
           </div>
         </div>
         <div className="flex flex-col gap-2">
           <label
             htmlFor={addressId}
-            className="text-[11px] tracking-[0.1em] text-ink"
+            className="text-[11px] tracking-widest text-ink"
           >
             Delivery address
           </label>
@@ -241,8 +367,8 @@ export default function CheckoutForm() {
         >
           <span>
             {isSubmitting
-              ? "Checking payment setup"
-              : "Continue to secure payment"}
+              ? "Preparing your total"
+              : "Review total before paying"}
           </span>
           <span aria-hidden="true">&rarr;</span>
         </button>

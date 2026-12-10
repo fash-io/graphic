@@ -1,5 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { asc, desc, eq } from 'drizzle-orm'
+import { db } from '@/lib/db'
+import { adminNotifications, collections, contentSettings, creators, newsletterSubscribers, orders, preorders, products, shippingZones } from '@/lib/db/schema'
+import AdminManagement from '@/components/admin-management'
+import { getStandardTeePriceNgn } from '@/lib/pricing'
 
 const sections = [
   "products",
@@ -7,11 +12,13 @@ const sections = [
   "orders",
   "fulfilment",
   "creators",
+  "customers",
   "newsletter",
   "content",
   "shipping",
   "preorders",
   "notifications",
+  "media",
 ] as const;
 
 type Props = { params: Promise<{ section: string }> };
@@ -86,18 +93,83 @@ const copy: Record<
     description: "Operational alerts for paid orders and preorder milestones.",
     fields: ["Event", "Recipient", "Status", "Sent time"],
   },
+  customers: {
+    title: "Customers",
+    description: "Review guest customer purchase history.",
+    fields: ["Email", "Order count", "Paid total", "Latest order"],
+  },
+  media: {
+    title: "Media",
+    description: "Upload campaign and product images to Neon Object Storage.",
+    fields: ["Image file", "Object key", "Public app URL"],
+  },
 };
 
 export default async function AdminSectionPage({ params }: Props) {
   const { section } = await params;
   if (!sections.includes(section as (typeof sections)[number])) notFound();
   const data = copy[section];
+  let initial: unknown = {}
+  let dataUnavailable = false
+
+  if (process.env.DATABASE_URL) {
+    try {
+      if (section === 'products') initial = {
+        products: await db.select().from(products).orderBy(asc(products.id)),
+        standardPriceNgn: await getStandardTeePriceNgn(),
+      }
+      if (section === 'orders' || section === 'fulfilment') initial = { orders: await db.select().from(orders).orderBy(desc(orders.createdAt)).limit(100) }
+      if (section === 'shipping') initial = { zones: await db.select().from(shippingZones).orderBy(asc(shippingZones.id)) }
+      if (section === 'collections') initial = { collections: await db.select().from(collections).orderBy(desc(collections.id)) }
+      if (section === 'creators') initial = { creators: await db.select().from(creators).orderBy(desc(creators.id)) }
+      if (section === 'content') initial = { settings: Object.fromEntries((await db.select().from(contentSettings)).map((row) => [row.key, row.value])) }
+      if (section === 'notifications') initial = { notifications: await db.select().from(adminNotifications).orderBy(desc(adminNotifications.createdAt)).limit(100) }
+      if (section === 'customers') {
+        const customerOrders = await db.select().from(orders).orderBy(desc(orders.createdAt))
+        const customers = new Map<string, Record<string, unknown>>()
+        for (const order of customerOrders) {
+          const email = order.email.toLowerCase()
+          const existing = customers.get(email)
+          const paid = order.paymentStatus === 'paid'
+          customers.set(email, {
+            email,
+            name: existing?.name ?? order.name,
+            phone: existing?.phone ?? order.phone,
+            orderCount: Number(existing?.orderCount ?? 0) + 1,
+            paidOrderCount: Number(existing?.paidOrderCount ?? 0) + (paid ? 1 : 0),
+            totalPaidNgn: Number(existing?.totalPaidNgn ?? 0) + (paid ? order.totalNgn + order.deliveryFeeNgn : 0),
+            latestOrderAt: existing?.latestOrderAt ?? order.createdAt,
+          })
+        }
+        initial = { customers: [...customers.values()] }
+      }
+      if (section === 'newsletter') initial = { subscribers: await db.select().from(newsletterSubscribers).orderBy(desc(newsletterSubscribers.createdAt)) }
+      if (section === 'preorders') {
+        const [preorder] = await db.select().from(preorders).where(eq(preorders.collectionSlug, 'vol-001')).limit(1)
+        const paidOrders = await db.select().from(orders)
+        const quantities: Record<string, number> = {}
+        let paidOrderCount = 0
+        for (const order of paidOrders) {
+          if (order.paymentStatus !== 'paid') continue
+          paidOrderCount++
+          const items = Array.isArray(order.items) ? order.items as Array<{ slug?: string; quantity?: number }> : []
+          for (const item of items) if (item.slug && Number.isInteger(item.quantity)) quantities[item.slug] = (quantities[item.slug] ?? 0) + Number(item.quantity)
+        }
+        initial = { preorder: preorder ?? null, quantities, paidOrderCount }
+      }
+    } catch (error) {
+      console.error(`Admin ${section} data query failed:`, error)
+      dataUnavailable = true
+    }
+  }
+
+  const managementSections = ['products', 'orders', 'fulfilment', 'newsletter', 'shipping', 'preorders', 'collections', 'creators', 'customers', 'content', 'notifications', 'media']
   return (
     <main className="grid min-h-screen grid-cols-[240px_1fr] bg-[#ebe8df] text-ink max-md:grid-cols-1">
-      <aside className="bg-ink px-6 py-[30px] text-paper max-md:min-h-0 max-md:px-[5%] max-md:py-4.5">
+      <aside className="bg-ink px-6 py-7.5 text-paper max-md:min-h-0 max-md:px-[5%] max-md:py-4.5">
         <Link
           href="/admin"
-          className="mb-[70px] block font-bold tracking-[-.06em] max-md:mb-4.5"
+          className="mb-17.5 block font-bold tracking-[-.06em] max-md:mb-4.5"
         >
           GRAPHIC<span className="text-purple">.</span>
         </Link>
@@ -107,7 +179,7 @@ export default async function AdminSectionPage({ params }: Props) {
         >
           {sections.map((item) => (
             <Link
-              className={`border-l-2 px-2.5 py-[9px] text-xs max-md:whitespace-nowrap ${item === section ? "border-purple bg-[#242424] text-paper" : "border-transparent text-[#bbb8af] hover:bg-[#242424] hover:text-paper"}`}
+              className={`border-l-2 px-2.5 py-2.25 text-xs max-md:whitespace-nowrap ${item === section ? "border-purple bg-[#242424] text-paper" : "border-transparent text-[#bbb8af] hover:bg-[#242424] hover:text-paper"}`}
               href={`/admin/${item}`}
               key={item}
             >
@@ -126,23 +198,33 @@ export default async function AdminSectionPage({ params }: Props) {
           </h1>
         </header>
         <div className="border border-[#bbb7aa] bg-paper p-6">
-          <p className="max-w-[650px] text-[#706d66]">{data.description}</p>
-          <div className="mt-6 grid grid-cols-2 gap-2.5 max-md:grid-cols-1">
-            {data.fields.map((field) => (
-              <article
-                className="flex min-h-25 flex-col justify-between border border-[#bbb7aa] p-3.5"
-                key={field}
-              >
-                <span className="text-[11px]">{field}</span>
-                <button
-                  type="button"
-                  className="w-max border-0 bg-ink px-2.5 py-2 text-[9px] text-paper"
+          <p className="max-w-162.5 text-[#706d66]">{data.description}</p>
+          {dataUnavailable ? (
+            <p role="alert" className="mt-6 border border-red-800 bg-red-50 p-4 text-sm text-red-900">
+              This section&apos;s data is temporarily unavailable. Refresh to try again.
+            </p>
+          ) : managementSections.includes(section) ? (
+            <div className="mt-6">
+              <AdminManagement
+                section={section as 'products' | 'orders' | 'fulfilment' | 'newsletter' | 'shipping' | 'preorders' | 'collections' | 'creators' | 'customers' | 'content' | 'notifications' | 'media'}
+                initial={initial}
+              />
+            </div>
+          ) : (
+            <div className="mt-6 grid grid-cols-2 gap-2.5 max-md:grid-cols-1">
+              {data.fields.map((field) => (
+                <article
+                  className="flex min-h-25 flex-col justify-between border border-[#bbb7aa] p-3.5"
+                  key={field}
                 >
-                  Configure
-                </button>
-              </article>
-            ))}
-          </div>
+                  <span className="text-[11px]">{field}</span>
+                  <span className="w-max border border-ink px-2.5 py-2 text-[9px]">
+                    Database setup required
+                  </span>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </main>
