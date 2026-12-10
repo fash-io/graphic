@@ -1,7 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { orders, preorders, products, shippingZones } from '@/lib/db/schema'
+import { orders, preorders, productVariants, products, shippingZones } from '@/lib/db/schema'
 import { isEmail, isRecord, readText } from '@/lib/input'
 import { isSize, type Size } from '@/lib/sizes'
 import { getStandardTeePriceNgn } from '@/lib/pricing'
@@ -12,7 +12,7 @@ const MAX_LINES = 10
 const MAX_QUANTITY_PER_LINE = 10
 const MAX_UNITS_PER_ORDER = 20
 
-type OrderLine = { slug: string; size: Size; quantity: number }
+type OrderLine = { slug: string; size: Size; quantity: number; variantId?: number; colour?: string }
 
 function readLines(value: unknown): OrderLine[] | null {
   if (!Array.isArray(value) || value.length === 0 || value.length > MAX_LINES) return null
@@ -23,9 +23,12 @@ function readLines(value: unknown): OrderLine[] | null {
     const slug = readText(entry.slug, 100)
     const size = entry.size
     const quantity = entry.quantity
+    const variantId = entry.variantId
+    const colour = readText(entry.colour, 100)
     if (!slug || !isSize(size) || !Number.isInteger(quantity) || typeof quantity !== 'number') return null
     if (quantity < 1 || quantity > MAX_QUANTITY_PER_LINE) return null
-    lines.push({ slug, size, quantity })
+    if (variantId !== undefined && (!Number.isInteger(variantId) || Number(variantId) <= 0)) return null
+    lines.push({ slug, size, quantity, variantId: typeof variantId === 'number' ? variantId : undefined, colour: colour ?? undefined })
   }
 
   const units = lines.reduce((sum, line) => sum + line.quantity, 0)
@@ -82,10 +85,28 @@ export async function POST(request: Request) {
     const product = productsBySlug.get(line.slug)
     if (!product) return invalid('One of the shirts in your bag is no longer available.')
     if (product.availability === 'preorder_closed') return invalid('One of the shirts in your bag is currently unavailable.')
+    let colour = line.colour
+    if (line.variantId !== undefined) {
+      const [variant] = await db
+        .select()
+        .from(productVariants)
+        .where(and(
+          eq(productVariants.id, line.variantId),
+          eq(productVariants.productId, product.id),
+          eq(productVariants.size, line.size),
+          eq(productVariants.active, true),
+        ))
+        .limit(1)
+      if (!variant) return invalid('One selected size or colour is no longer available.')
+      if (variant.preorderQuantity < line.quantity) return invalid('The selected variant does not have enough preorder quantity.')
+      colour = variant.colour
+    }
     priced.push({
       slug: product.slug,
       name: product.name,
       size: line.size,
+      ...(colour ? { colour } : {}),
+      ...(line.variantId ? { variantId: line.variantId } : {}),
       quantity: line.quantity,
       unitUsd: product.priceUsd,
       unitNgn: standardPriceNgn,
@@ -155,25 +176,45 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Secure payment is not configured yet.' }, { status: 503 })
   }
 
-  const initialized = await fetch('https://api.paystack.co/transaction/initialize', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      email,
-      amount: toPaystackKobo(amountNgn),
-      currency: 'NGN',
-      reference,
-      callback_url: callbackUrl,
-      metadata: { orderId: order.id, orderReference: reference },
-    }),
-  })
-  const payload = await initialized.json().catch(() => null) as { status?: boolean; data?: { authorization_url?: string; access_code?: string }; message?: string } | null
+  let initialized: Response
+  let payload: { status?: boolean; data?: { authorization_url?: string; access_code?: string }; message?: string } | null = null
+  try {
+    initialized = await fetch('https://api.paystack.co/transaction/initialize', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email,
+        amount: toPaystackKobo(amountNgn),
+        currency: 'NGN',
+        reference,
+        callback_url: callbackUrl,
+        metadata: { orderId: order.id, orderReference: reference },
+      }),
+    })
+    payload = await initialized.json().catch(() => null)
+  } catch (error) {
+    console.error('Paystack initialization request failed.', error instanceof Error ? error.name : 'Unknown error')
+    await db.delete(orders).where(eq(orders.id, order.id))
+    return NextResponse.json(
+      { error: 'The secure payment service is temporarily unavailable. Please try again.' },
+      { status: 502 },
+    )
+  }
   if (!initialized.ok || !payload?.status || !payload.data?.authorization_url) {
-    await db.update(orders).set({ paymentStatus: 'failed', status: 'payment_failed', updatedAt: new Date() }).where(eq(orders.id, order.id))
-    return NextResponse.json({ error: payload?.message ?? 'Payment could not be started.' }, { status: 502 })
+    const safeMessage = initialized.status === 401
+      ? 'Secure payment is not available right now.'
+      : 'Paystack could not start this payment. Please try again.'
+    console.error('Paystack initialization failed.', {
+      httpStatus: initialized.status,
+      paystackStatus: payload?.status,
+      paystackMessage: typeof payload?.message === 'string' ? payload.message : 'No Paystack message',
+      reference,
+    })
+    await db.delete(orders).where(eq(orders.id, order.id))
+    return NextResponse.json({ error: safeMessage }, { status: initialized.status >= 500 ? 502 : 502 })
   }
 
   await db.update(orders).set({ paystackReference: reference, updatedAt: new Date() }).where(eq(orders.id, order.id))

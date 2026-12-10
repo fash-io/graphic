@@ -15,7 +15,7 @@ export default async function HomeHero() {
   }
   return (
     <section
-      className="relative isolate grid h-svh min-h-[760px] max-h-[960px] overflow-hidden bg-ink text-paper max-md:min-h-[780px] max-md:max-h-[900px]"
+      className="relative isolate grid h-svh min-h-190 max-h-240 overflow-hidden bg-ink text-paper max-md:min-h-195 max-md:max-h-225"
       id="top"
       aria-labelledby="hero-title"
     >
@@ -27,9 +27,9 @@ export default async function HomeHero() {
         sizes="100vw"
         className="object-cover object-[58%_center] max-md:object-[66%_center]"
       />
-      <div className="pointer-events-none absolute inset-0 z-[1] bg-[linear-gradient(90deg,rgba(17,17,17,.96)_0%,rgba(17,17,17,.9)_28%,rgba(17,17,17,.62)_48%,rgba(17,17,17,.04)_82%),linear-gradient(0deg,rgba(17,17,17,.56),transparent_38%)] max-md:bg-[linear-gradient(180deg,rgba(17,17,17,.2)_0%,rgba(17,17,17,.08)_28%,rgba(17,17,17,.2)_43%,#111_78%)]" />
+      <div className="pointer-events-none absolute inset-0 z-1 bg-[linear-gradient(90deg,rgba(17,17,17,.96)_0%,rgba(17,17,17,.9)_28%,rgba(17,17,17,.62)_48%,rgba(17,17,17,.04)_82%),linear-gradient(0deg,rgba(17,17,17,.56),transparent_38%)] max-md:bg-[linear-gradient(180deg,rgba(17,17,17,.2)_0%,rgba(17,17,17,.08)_28%,rgba(17,17,17,.2)_43%,#111_78%)]" />
 
-      <div className="absolute bottom-[9%] right-[5%] z-[2] aspect-[4/5] w-[22%] rotate-[3deg] overflow-hidden border-[7px] border-paper bg-paper shadow-[14px_14px_0_rgba(128,68,200,.8)] max-md:bottom-auto max-md:left-[5%] max-md:right-auto max-md:top-[16%] max-md:w-[22%] max-md:border-4">
+      <div className="absolute bottom-[9%] right-[5%] z-2 aspect-4/5 w-[22%] rotate-3 overflow-hidden border-[7px] border-paper bg-paper shadow-[14px_14px_0_rgba(128,68,200,.8)] max-md:bottom-auto max-md:left-[5%] max-md:right-auto max-md:top-[16%] max-md:w-[22%] max-md:border-4">
         <Image
           src="/graphic-print-wall.png"
           alt="A vivid collage of GRAPHIC. print and illustration references"
@@ -40,8 +40,8 @@ export default async function HomeHero() {
         />
       </div>
 
-      <div className="relative z-[3] flex min-h-full flex-col justify-center px-[8.5%] pb-16 pt-32 max-md:justify-end max-md:px-[5%] max-md:pb-9 max-md:pt-[310px]">
-        <div className="max-w-[760px]">
+      <div className="relative z-3 flex min-h-full flex-col justify-center px-[8.5%] pb-16 pt-32 max-md:justify-end max-md:px-[5%] max-md:pb-9 max-md:pt-77.5">
+        <div className="max-w-190">
           <p className="mb-5 text-[10px] font-bold uppercase tracking-[.18em] text-[#d6c4ef]">
             GRAPHIC. / VOL. 001 / FOUR ORIGINAL DESIGNS
           </p>
@@ -71,7 +71,7 @@ export default async function HomeHero() {
         <div className="mt-9 flex items-center gap-7 max-md:mt-6 max-md:flex-col max-md:items-start max-md:gap-5">
           <Link
             href={hero.primaryHref ?? '/shop'}
-            className="inline-flex min-h-13 items-center justify-between gap-9 bg-paper px-5 text-[11px] font-bold uppercase tracking-[.08em] text-ink transition-transform hover:-translate-y-0.75 max-md:w-full max-md:max-w-[350px]"
+            className="inline-flex min-h-13 items-center justify-between gap-9 bg-paper px-5 text-[11px] font-bold uppercase tracking-[.08em] text-ink transition-transform hover:-translate-y-0.75 max-md:w-full max-md:max-w-87.5"
           >
             {hero.primaryCta ?? 'Shop VOL. 001'} <ArrowRight size={18} />
           </Link>
@@ -83,7 +83,7 @@ export default async function HomeHero() {
           </Link>
         </div>
 
-        <div className="mt-11 flex max-w-[760px] justify-between border-t border-white/35 pt-3 text-[9px] tracking-[.12em] max-md:mt-7">
+        <div className="mt-11 flex max-w-190 justify-between border-t border-white/35 pt-3 text-[9px] tracking-[.12em] max-md:mt-7">
           <span>NOT ANOTHER PLAIN TEE.</span>
           <span>001 / 004</span>
         </div>

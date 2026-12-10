@@ -94,6 +94,10 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS tracking_reference TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS tracking_carrier TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS fulfilment_notes TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_status TEXT NOT NULL DEFAULT 'none';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_reference TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS refunded_amount_ngn INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancellation_reason TEXT NOT NULL DEFAULT '';
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 UPDATE orders SET reference = 'GRP-' || LPAD(id::text, 6, '0') WHERE reference = '';
 CREATE UNIQUE INDEX IF NOT EXISTS orders_reference_idx ON orders(reference);
@@ -222,6 +226,21 @@ WHERE consented = TRUE AND consented_at IS NULL;
 
 CREATE UNIQUE INDEX IF NOT EXISTS product_images_product_sort_idx
 ON product_images(product_id, sort_order);
+
+CREATE TABLE IF NOT EXISTS product_variants (
+  id SERIAL PRIMARY KEY,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  size TEXT NOT NULL,
+  colour TEXT NOT NULL,
+  sku TEXT NOT NULL DEFAULT '',
+  preorder_quantity INTEGER NOT NULL DEFAULT 0,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS product_variants_product_size_colour_idx
+ON product_variants(product_id, size, colour);
 
 ${seedDemoData ? `
 INSERT INTO products (slug, name, category, price_usd, price_ngn, note, image, image_alt, edition, availability)

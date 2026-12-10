@@ -3,20 +3,15 @@ import { NextResponse } from 'next/server'
 import { authorizeAdminApiRequest } from '@/lib/admin-auth'
 import { db } from '@/lib/db'
 import { orders, preorderAudit, preorders } from '@/lib/db/schema'
+import { aggregatePreorderItems, isEligiblePreorderOrder } from '@/lib/order-eligibility.mjs'
 
 export async function GET() {
   const authError = await authorizeAdminApiRequest()
   if (authError) return authError
   const [preorder] = await db.select().from(preorders).where(eq(preorders.collectionSlug, 'vol-001')).limit(1)
   const paidOrders = await db.select().from(orders)
-  const paid = paidOrders.filter((order) => order.paymentStatus === 'paid')
-  const quantities: Record<string, number> = {}
-  for (const order of paid) {
-    const items = Array.isArray(order.items) ? order.items as Array<{ slug?: string; quantity?: number }> : []
-    for (const item of items) {
-      if (item.slug && Number.isInteger(item.quantity)) quantities[item.slug] = (quantities[item.slug] ?? 0) + Number(item.quantity)
-    }
-  }
+  const paid = paidOrders.filter(isEligiblePreorderOrder)
+  const quantities = aggregatePreorderItems(paidOrders)
   return NextResponse.json({ preorder: preorder ?? null, quantities, paidOrderCount: paid.length })
 }
 

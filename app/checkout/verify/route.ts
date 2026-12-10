@@ -1,7 +1,7 @@
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq, ne, sql } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { orders, paymentEvents } from '@/lib/db/schema'
+import { orders, paymentEvents, productVariants } from '@/lib/db/schema'
 
 function confirmationRedirect(request: Request, order: { reference: string; email: string }) {
   const confirmation = new URL('/checkout/confirmation', request.url)
@@ -60,12 +60,23 @@ export async function GET(request: Request) {
       event: 'verification_success',
       payload: payload ?? {},
     }).onConflictDoNothing()
-    await tx.update(orders).set({
+    const paidRows = await tx.update(orders).set({
       paymentStatus: 'paid',
       paidAt: new Date(),
       status: 'paid',
       updatedAt: new Date(),
-    }).where(and(eq(orders.id, order.id), ne(orders.paymentStatus, 'paid')))
+    }).where(and(eq(orders.id, order.id), ne(orders.paymentStatus, 'paid'))).returning({ id: orders.id })
+    if (paidRows.length) {
+      const items = Array.isArray(order.items) ? order.items as Array<{ variantId?: number; quantity?: number }> : []
+      for (const item of items) {
+        if (Number.isInteger(item.variantId) && Number.isInteger(item.quantity) && Number(item.quantity) > 0) {
+          await tx.update(productVariants).set({
+            preorderQuantity: sql`GREATEST(preorder_quantity - ${Number(item.quantity)}, 0)`,
+            updatedAt: new Date(),
+          }).where(eq(productVariants.id, Number(item.variantId)))
+        }
+      }
+    }
   })
 
   return confirmationRedirect(request, order)

@@ -15,6 +15,18 @@ export const products = pgTable('products', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
+export const productVariants = pgTable('product_variants', {
+  id: serial('id').primaryKey(),
+  productId: integer('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  size: text('size').notNull(),
+  colour: text('colour').notNull(),
+  sku: text('sku').notNull().default(''),
+  preorderQuantity: integer('preorder_quantity').notNull().default(0),
+  active: boolean('active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const submissions = pgTable('submissions', {
   id: serial('id').primaryKey(),
   creatorName: text('creator_name').notNull(),
@@ -48,6 +60,10 @@ export const orders = pgTable('orders', {
   trackingReference: text('tracking_reference'),
   trackingCarrier: text('tracking_carrier'),
   fulfilmentNotes: text('fulfilment_notes').notNull().default(''),
+  refundStatus: text('refund_status').notNull().default('none'),
+  refundReference: text('refund_reference'),
+  refundedAmountNgn: integer('refunded_amount_ngn').notNull().default(0),
+  cancellationReason: text('cancellation_reason').notNull().default(''),
   status: text('status').notNull().default('received'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

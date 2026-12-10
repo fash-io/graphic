@@ -85,7 +85,7 @@ export default function AdminManagement({ section, initial }: Props) {
   }
 
   if (section === 'preorders') {
-    const data = initial as { preorder?: Record<string, unknown> | null; quantities?: Record<string, number>; paidOrderCount?: number }
+    const data = initial as { preorder?: Record<string, unknown> | null; quantities?: Array<{ product: string; size: string; colour: string; quantity: number }>; paidOrderCount?: number }
     const preorder = data?.preorder
     const toLocalInput = (value: unknown) => value ? new Date(String(value)).toISOString().slice(0, 16) : ''
     return (
@@ -102,8 +102,10 @@ export default function AdminManagement({ section, initial }: Props) {
           <button className="bg-ink px-4 py-3 text-[10px] uppercase tracking-widest text-paper md:col-span-2">Save preorder</button>
         </form>
         <div className="grid gap-2">
-          {Object.entries(data?.quantities ?? {}).map(([slug, quantity]) => (
-            <div key={slug} className="flex justify-between border-b border-[#bbb7aa] py-3"><span>{slug}</span><strong>{quantity}</strong></div>
+          {(data?.quantities ?? []).map((row) => (
+            <div key={`${row.product}:${row.size}:${row.colour}`} className="grid grid-cols-[1fr_100px_100px_auto] gap-3 border-b border-[#bbb7aa] py-3">
+              <span>{row.product}</span><span>{row.size}</span><span>{row.colour}</span><strong>{row.quantity}</strong>
+            </div>
           ))}
         </div>
         <p aria-live="polite" className="text-sm">{message}</p>

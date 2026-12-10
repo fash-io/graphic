@@ -7,12 +7,18 @@ export const MAX_QUANTITY_PER_LINE = 10
 export const MAX_UNITS_PER_ORDER = 20
 const STORAGE_KEY = 'graphic-bag'
 
-export type BagProduct = { slug: string; name: string; image: string; priceNgn: number }
-export type BagItem = BagProduct & { size: Size; quantity: number }
+export type BagProduct = {
+  slug: string
+  name: string
+  image: string
+  priceNgn: number
+  variants?: Array<{ id: number; size: Size; colour: string; preorderQuantity: number }>
+}
+export type BagItem = BagProduct & { size: Size; quantity: number; variantId?: number; colour?: string }
 const EMPTY_BAG: BagItem[] = []
 
-export function lineKey(item: { slug: string; size: Size }) {
-  return `${item.slug}:${item.size}`
+export function lineKey(item: { slug: string; size: Size; variantId?: number; colour?: string }) {
+  return `${item.slug}:${item.variantId ?? 'legacy'}:${item.size}:${item.colour ?? ''}`
 }
 
 type BagContextValue = {
@@ -21,7 +27,7 @@ type BagContextValue = {
   isOpen: boolean
   openBag: () => void
   closeBag: () => void
-  addItem: (product: BagProduct, size: Size, quantity: number) => number
+  addItem: (product: BagProduct, size: Size, quantity: number, variant?: { id: number; colour: string }) => number
   setQuantity: (key: string, quantity: number) => void
   removeItem: (key: string) => void
   clearBag: () => void
@@ -42,6 +48,8 @@ function isBagItem(value: unknown): value is BagItem {
     typeof item.image === 'string' &&
     typeof item.priceNgn === 'number' &&
     isSize(item.size) &&
+    (item.variantId === undefined || (typeof item.variantId === 'number' && Number.isInteger(item.variantId))) &&
+    (item.colour === undefined || typeof item.colour === 'string') &&
     typeof item.quantity === 'number' &&
     Number.isInteger(item.quantity) &&
     item.quantity >= 1 &&
@@ -131,8 +139,8 @@ export function BagProvider({ children }: { children: ReactNode }) {
   const closeBag = useCallback(() => setIsOpen(false), [])
 
   const addItem = useCallback(
-    (product: BagProduct, size: Size, quantity: number) => {
-      const key = lineKey({ slug: product.slug, size })
+    (product: BagProduct, size: Size, quantity: number, variant?: { id: number; colour: string }) => {
+      const key = lineKey({ slug: product.slug, size, variantId: variant?.id, colour: variant?.colour })
       const inLine = items.find((item) => lineKey(item) === key)?.quantity ?? 0
       const added = Math.max(
         0,
@@ -142,7 +150,7 @@ export function BagProvider({ children }: { children: ReactNode }) {
 
       updateStoredBag((current) =>
         inLine === 0
-          ? [...current, { ...product, size, quantity: added }]
+          ? [...current, { ...product, size, quantity: added, variantId: variant?.id, colour: variant?.colour }]
           : current.map((item) => (lineKey(item) === key ? { ...item, quantity: item.quantity + added } : item)),
       )
       return added

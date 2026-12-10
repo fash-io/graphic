@@ -1,7 +1,7 @@
 import { asc, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { products } from '@/lib/db/schema'
+import { products, productVariants } from '@/lib/db/schema'
 import { catalog } from '@/lib/catalog'
 import { authorizeAdminApiRequest } from '@/lib/admin-auth'
 import { getStandardTeePriceNgn } from '@/lib/pricing'
@@ -16,8 +16,19 @@ export async function GET() {
   try {
     const standardPriceNgn = await getStandardTeePriceNgn()
     const rows = await db.select().from(products).orderBy(asc(products.id))
+    const variants = await db.select().from(productVariants).where(eq(productVariants.active, true)).orderBy(asc(productVariants.id))
+    const variantsByProduct = new Map<number, typeof variants>()
+    for (const variant of variants) {
+      variantsByProduct.set(variant.productId, [...(variantsByProduct.get(variant.productId) ?? []), variant])
+    }
     return NextResponse.json({
-      products: rows.map((row) => ({ ...row, priceNgn: standardPriceNgn })),
+      products: rows.map((row) => ({
+        ...row,
+        priceNgn: standardPriceNgn,
+        variants: (variantsByProduct.get(row.id) ?? []).map(({ id, size, colour, preorderQuantity, sku }) => ({
+          id, size, colour, preorderQuantity, sku,
+        })),
+      })),
     })
   } catch (error) {
     console.error('Product catalogue query failed.', error)

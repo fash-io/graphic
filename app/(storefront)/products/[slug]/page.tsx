@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { products } from "@/lib/db/schema";
+import { products, productVariants } from "@/lib/db/schema";
 import { getCatalogProduct, type CatalogProduct } from "@/lib/catalog";
 import AddToBagForm from "@/components/add-to-bag-form";
 import ProductImages from "@/components/product-images";
@@ -17,6 +17,7 @@ type DatabaseProduct = typeof products.$inferSelect;
 type ProductPageProduct = Omit<CatalogProduct, "creator" | "gallery"> & {
   creator: string | null;
   gallery: NonNullable<CatalogProduct["gallery"]>;
+  variants?: Array<{ id: number; size: "XS" | "S" | "M" | "L" | "XL" | "XXL"; colour: string; preorderQuantity: number }>;
 };
 
 const nairaFormatter = new Intl.NumberFormat("en-NG", {
@@ -25,7 +26,9 @@ const nairaFormatter = new Intl.NumberFormat("en-NG", {
   maximumFractionDigits: 0,
 });
 function toProductPageProduct(
-  product: CatalogProduct | DatabaseProduct,
+  product: (CatalogProduct | DatabaseProduct) & {
+    variants?: Array<{ id: number; size: "XS" | "S" | "M" | "L" | "XL" | "XXL"; colour: string; preorderQuantity: number }>;
+  },
   catalogProduct?: CatalogProduct,
 ): ProductPageProduct {
   return {
@@ -65,8 +68,20 @@ async function getProduct(slug: string): Promise<ProductPageProduct | null> {
         ? toProductPageProduct(catalogProduct)
         : null;
     }
+    const variants = await db
+      .select({
+        id: productVariants.id,
+        size: productVariants.size,
+        colour: productVariants.colour,
+        preorderQuantity: productVariants.preorderQuantity,
+      })
+      .from(productVariants)
+      .where(eq(productVariants.productId, product.id));
+    const typedVariants = variants
+      .filter((variant) => ["XS", "S", "M", "L", "XL", "XXL"].includes(variant.size))
+      .map((variant) => ({ ...variant, size: variant.size as "XS" | "S" | "M" | "L" | "XL" | "XXL" }));
     return toProductPageProduct(
-      { ...product, priceNgn: await getStandardTeePriceNgn() },
+      { ...product, priceNgn: await getStandardTeePriceNgn(), variants: typedVariants },
       catalogProduct ?? undefined,
     );
   } catch (error) {
@@ -135,6 +150,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               name: product.name,
               image: product.image,
               priceNgn: product.priceNgn,
+              variants: product.variants,
             }}
           />
         </div>

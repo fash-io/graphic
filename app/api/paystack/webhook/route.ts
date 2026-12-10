@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq, ne, sql } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { adminNotifications, orders, paymentEvents } from '@/lib/db/schema'
+import { adminNotifications, orders, paymentEvents, productVariants } from '@/lib/db/schema'
 import { sendEmail } from '@/lib/email'
 
 export async function POST(request: Request) {
@@ -20,18 +20,49 @@ export async function POST(request: Request) {
 
   let payload: {
     event?: string
-    data?: { reference?: string; status?: string; currency?: string; amount?: number }
+    data?: {
+      reference?: string
+      status?: string
+      currency?: string
+      amount?: number
+      transaction?: { reference?: string }
+    }
   }
   try {
     payload = JSON.parse(rawBody)
   } catch {
     return NextResponse.json({ error: 'Invalid payload.' }, { status: 400 })
   }
-  const reference = payload.data?.reference
+  const reference = payload.data?.transaction?.reference ?? payload.data?.reference
   if (!reference) return NextResponse.json({ error: 'Missing transaction reference.' }, { status: 400 })
 
   const [order] = await db.select().from(orders).where(eq(orders.paystackReference, reference)).limit(1)
   if (!order) return NextResponse.json({ error: 'Order not found.' }, { status: 404 })
+
+  if (payload.event === 'refund.processed') {
+    await db.transaction(async (tx) => {
+      await tx.insert(paymentEvents).values({
+        orderId: order.id,
+        reference,
+        event: payload.event ?? 'refund.processed',
+        payload,
+      }).onConflictDoNothing()
+      await tx.update(orders).set({
+        refundStatus: 'processed',
+        refundedAmountNgn: payload.data?.amount ? Math.floor(payload.data.amount / 100) : order.refundedAmountNgn,
+        paymentStatus: 'refunded',
+        status: 'refunded',
+        updatedAt: new Date(),
+      }).where(eq(orders.id, order.id))
+    })
+    return NextResponse.json({ ok: true })
+  }
+  if (payload.event === 'refund.pending' || payload.event === 'refund.failed') {
+    await db.update(orders).set({
+      refundStatus: payload.event === 'refund.failed' ? 'failed' : 'pending',
+      updatedAt: new Date(),
+    }).where(eq(orders.id, order.id))
+  }
 
   const isSuccessfulCharge =
     payload.event === 'charge.success' && payload.data?.status === 'success'
@@ -59,6 +90,16 @@ export async function POST(request: Request) {
       updatedAt: new Date(),
     }).where(and(eq(orders.id, order.id), ne(orders.paymentStatus, 'paid'))).returning({ id: orders.id })
     if (!paidOrder) return
+
+    const items = Array.isArray(order.items) ? order.items as Array<{ variantId?: number; quantity?: number }> : []
+    for (const item of items) {
+      if (Number.isInteger(item.variantId) && Number.isInteger(item.quantity) && Number(item.quantity) > 0) {
+        await tx.update(productVariants).set({
+          preorderQuantity: sql`GREATEST(preorder_quantity - ${Number(item.quantity)}, 0)`,
+          updatedAt: new Date(),
+        }).where(eq(productVariants.id, Number(item.variantId)))
+      }
+    }
 
     const [notification] = await tx.insert(adminNotifications).values({
         event: 'payment.paid',

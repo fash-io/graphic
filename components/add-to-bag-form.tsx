@@ -14,6 +14,7 @@ import { X } from "lucide-react";
 export default function AddToBagForm({ product, available = true }: { product: BagProduct; available?: boolean }) {
   const { items, units, addItem, openBag } = useBag();
   const [size, setSize] = useState<Size | null>(null);
+  const [colour, setColour] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState("");
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
@@ -22,8 +23,17 @@ export default function AddToBagForm({ product, available = true }: { product: B
   const quantityId = useId();
   const sizeGroupName = useId();
 
+  const selectedVariant = product.variants?.find((variant) =>
+    variant.size === size && (!colour || variant.colour === colour)
+  );
+  const availableColours = Array.from(new Set(
+    (product.variants ?? [])
+      .filter((variant) => variant.size === size)
+      .map((variant) => variant.colour),
+  ));
   const inLine =
-    items.find((item) => item.slug === product.slug && item.size === size)
+    items.find((item) => item.slug === product.slug && item.size === size &&
+      (!selectedVariant || (item.variantId === selectedVariant.id)))
       ?.quantity ?? 0;
   const maxSelectable = Math.max(
     0,
@@ -69,7 +79,20 @@ export default function AddToBagForm({ product, available = true }: { product: B
       setMessage("Choose a size first.");
       return;
     }
-    const added = addItem(product, size, selected);
+    if (product.variants?.length && !selectedVariant) {
+      setMessage("Choose an available colour.");
+      return;
+    }
+    if (selectedVariant && selectedVariant.preorderQuantity < selected) {
+      setMessage("That variant is out of preorder quantity.");
+      return;
+    }
+    const added = addItem(
+      product,
+      size,
+      selected,
+      selectedVariant ? { id: selectedVariant.id, colour: selectedVariant.colour } : undefined,
+    );
     if (added === 0) {
       setMessage(
         `Your bag is full. Each order holds up to ${MAX_UNITS_PER_ORDER} shirts.`,
@@ -98,14 +121,20 @@ export default function AddToBagForm({ product, available = true }: { product: B
       <fieldset className="flex flex-col gap-2">
         <legend className="text-[11px] tracking-widest text-ink">Size</legend>
         <div className="flex flex-wrap gap-2">
-          {SIZES.map((option) => (
+          {(product.variants?.length
+            ? Array.from(new Set(product.variants.map((variant) => variant.size))) as Size[]
+            : SIZES
+          ).map((option) => (
             <label key={option} className="cursor-pointer">
               <input
                 type="radio"
                 name={sizeGroupName}
                 value={option}
                 checked={size === option}
-                onChange={() => setSize(option)}
+                onChange={() => {
+                  setSize(option)
+                  setColour("")
+                }}
                 className="peer sr-only"
               />
               <span className="flex h-11 min-w-11 items-center justify-center border border-ink px-3 text-sm text-ink transition-colors peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-purple">
@@ -115,6 +144,29 @@ export default function AddToBagForm({ product, available = true }: { product: B
           ))}
         </div>
       </fieldset>
+
+      {(product.variants?.length ?? 0) > 0 && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-[11px] tracking-widest text-ink">Colour</legend>
+          <div className="flex flex-wrap gap-2">
+            {availableColours.map((option) => (
+              <label key={option} className="cursor-pointer">
+                <input
+                  type="radio"
+                  name={`${sizeGroupName}-colour`}
+                  value={option}
+                  checked={colour === option}
+                  onChange={() => setColour(option)}
+                  className="peer sr-only"
+                />
+                <span className="flex h-11 min-w-20 items-center justify-center border border-ink px-3 text-sm text-ink peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-purple">
+                  {option}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <div className="flex flex-col gap-2">
         <label

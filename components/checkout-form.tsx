@@ -75,6 +75,8 @@ export default function CheckoutForm({
           slug: item.slug,
           size: item.size,
           quantity: item.quantity,
+          variantId: item.variantId,
+          colour: item.colour,
         })),
       }),
     });
@@ -143,7 +145,7 @@ export default function CheckoutForm({
               className="flex items-baseline justify-between gap-4 text-sm text-ink"
             >
               <span>
-                {item.name} / {item.size} &times; {item.quantity}
+                {item.name} / {item.size}{item.colour ? ` / ${item.colour}` : ""} &times; {item.quantity}
               </span>
               <span>{formatNgn(standardPriceNgn * item.quantity)}</span>
             </li>
