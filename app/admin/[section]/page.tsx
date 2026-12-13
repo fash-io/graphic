@@ -2,12 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, desc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { adminNotifications, collections, contentSettings, creators, newsletterSubscribers, orders, preorders, products, shippingZones } from '@/lib/db/schema'
+import { adminNotifications, collections, contentSettings, creators, newsletterSubscribers, orders, preorders, products, productVariants, shippingZones } from '@/lib/db/schema'
 import AdminManagement from '@/components/admin-management'
 import { getStandardTeePriceNgn } from '@/lib/pricing'
 
 const sections = [
   "products",
+  "variants",
   "collections",
   "orders",
   "fulfilment",
@@ -32,6 +33,11 @@ const copy: Record<
     description:
       "Manage launch designs, prices, variants and image references.",
     fields: ["Design name", "Price", "Variant availability", "Product images"],
+  },
+  variants: {
+    title: "Variants",
+    description: "Configure size and colour variants, SKU values and preorder quantities.",
+    fields: ["Product", "Size", "Colour", "SKU", "Available quantity", "Active status"],
   },
   collections: {
     title: "Collections",
@@ -118,6 +124,10 @@ export default async function AdminSectionPage({ params }: Props) {
         products: await db.select().from(products).orderBy(asc(products.id)),
         standardPriceNgn: await getStandardTeePriceNgn(),
       }
+      if (section === 'variants') initial = {
+        products: await db.select({ id: products.id, name: products.name, slug: products.slug }).from(products).orderBy(asc(products.id)),
+        variants: await db.select().from(productVariants).orderBy(asc(productVariants.productId), asc(productVariants.id)),
+      }
       if (section === 'orders' || section === 'fulfilment') initial = { orders: await db.select().from(orders).orderBy(desc(orders.createdAt)).limit(100) }
       if (section === 'shipping') initial = { zones: await db.select().from(shippingZones).orderBy(asc(shippingZones.id)) }
       if (section === 'collections') initial = { collections: await db.select().from(collections).orderBy(desc(collections.id)) }
@@ -163,7 +173,7 @@ export default async function AdminSectionPage({ params }: Props) {
     }
   }
 
-  const managementSections = ['products', 'orders', 'fulfilment', 'newsletter', 'shipping', 'preorders', 'collections', 'creators', 'customers', 'content', 'notifications', 'media']
+  const managementSections = ['products', 'variants', 'orders', 'fulfilment', 'newsletter', 'shipping', 'preorders', 'collections', 'creators', 'customers', 'content', 'notifications', 'media']
   return (
     <main className="grid min-h-screen grid-cols-[240px_1fr] bg-[#ebe8df] text-ink max-md:grid-cols-1">
       <aside className="bg-ink px-6 py-7.5 text-paper max-md:min-h-0 max-md:px-[5%] max-md:py-4.5">
@@ -206,7 +216,7 @@ export default async function AdminSectionPage({ params }: Props) {
           ) : managementSections.includes(section) ? (
             <div className="mt-6">
               <AdminManagement
-                section={section as 'products' | 'orders' | 'fulfilment' | 'newsletter' | 'shipping' | 'preorders' | 'collections' | 'creators' | 'customers' | 'content' | 'notifications' | 'media'}
+                section={section as 'products' | 'variants' | 'orders' | 'fulfilment' | 'newsletter' | 'shipping' | 'preorders' | 'collections' | 'creators' | 'customers' | 'content' | 'notifications' | 'media'}
                 initial={initial}
               />
             </div>

@@ -26,6 +26,7 @@ export async function POST(request: Request) {
       currency?: string
       amount?: number
       transaction?: { reference?: string }
+      transaction_reference?: string
     }
   }
   try {
@@ -33,33 +34,64 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: 'Invalid payload.' }, { status: 400 })
   }
-  const reference = payload.data?.transaction?.reference ?? payload.data?.reference
+  const reference = payload.data?.transaction?.reference
+    ?? payload.data?.transaction_reference
+    ?? payload.data?.reference
   if (!reference) return NextResponse.json({ error: 'Missing transaction reference.' }, { status: 400 })
 
-  const [order] = await db.select().from(orders).where(eq(orders.paystackReference, reference)).limit(1)
+  let [order] = await db.select().from(orders).where(eq(orders.paystackReference, reference)).limit(1)
+  if (!order && payload.data?.reference) {
+    ;[order] = await db.select().from(orders).where(eq(orders.refundReference, payload.data.reference)).limit(1)
+  }
   if (!order) return NextResponse.json({ error: 'Order not found.' }, { status: 404 })
 
   if (payload.event === 'refund.processed') {
     await db.transaction(async (tx) => {
-      await tx.insert(paymentEvents).values({
+      const refundEventReference = payload.data?.reference ?? reference
+      const [inserted] = await tx.insert(paymentEvents).values({
         orderId: order.id,
-        reference,
+        reference: refundEventReference,
         event: payload.event ?? 'refund.processed',
         payload,
-      }).onConflictDoNothing()
-      await tx.update(orders).set({
-        refundStatus: 'processed',
-        refundedAmountNgn: payload.data?.amount ? Math.floor(payload.data.amount / 100) : order.refundedAmountNgn,
-        paymentStatus: 'refunded',
-        status: 'refunded',
-        updatedAt: new Date(),
-      }).where(eq(orders.id, order.id))
+      }).onConflictDoNothing().returning({ id: paymentEvents.id })
+      if (inserted) {
+        const processedAmountNgn = payload.data?.amount
+          ? Math.floor(payload.data.amount / 100)
+          : 0
+        const pendingAmountNgn = order.pendingRefundAmountNgn
+        const cumulativeAmountNgn = pendingAmountNgn > 0
+          ? order.refundedAmountNgn + processedAmountNgn
+          : (order.refundedAmountNgn >= processedAmountNgn ? order.refundedAmountNgn : order.refundedAmountNgn + processedAmountNgn)
+        const payableAmountNgn = order.totalNgn + order.deliveryFeeNgn
+        const isFullRefund = cumulativeAmountNgn >= payableAmountNgn
+        await tx.update(orders).set({
+          refundStatus: 'processed',
+          refundReference: payload.data?.reference ?? order.refundReference,
+          refundedAmountNgn: cumulativeAmountNgn,
+          pendingRefundAmountNgn: 0,
+          paymentStatus: isFullRefund ? 'refunded' : 'paid',
+          status: isFullRefund ? 'refunded' : order.status,
+          updatedAt: new Date(),
+        }).where(eq(orders.id, order.id))
+        if (isFullRefund) {
+          const items = Array.isArray(order.items) ? order.items as Array<{ variantId?: number; quantity?: number }> : []
+          for (const item of items) {
+            if (Number.isInteger(item.variantId) && Number.isInteger(item.quantity) && Number(item.quantity) > 0) {
+              await tx.update(productVariants).set({
+                preorderQuantity: sql`preorder_quantity + ${Number(item.quantity)}`,
+                updatedAt: new Date(),
+              }).where(eq(productVariants.id, Number(item.variantId)))
+            }
+          }
+        }
+      }
     })
     return NextResponse.json({ ok: true })
   }
   if (payload.event === 'refund.pending' || payload.event === 'refund.failed') {
     await db.update(orders).set({
       refundStatus: payload.event === 'refund.failed' ? 'failed' : 'pending',
+      pendingRefundAmountNgn: payload.event === 'refund.failed' ? 0 : order.pendingRefundAmountNgn,
       updatedAt: new Date(),
     }).where(eq(orders.id, order.id))
   }
@@ -90,16 +122,6 @@ export async function POST(request: Request) {
       updatedAt: new Date(),
     }).where(and(eq(orders.id, order.id), ne(orders.paymentStatus, 'paid'))).returning({ id: orders.id })
     if (!paidOrder) return
-
-    const items = Array.isArray(order.items) ? order.items as Array<{ variantId?: number; quantity?: number }> : []
-    for (const item of items) {
-      if (Number.isInteger(item.variantId) && Number.isInteger(item.quantity) && Number(item.quantity) > 0) {
-        await tx.update(productVariants).set({
-          preorderQuantity: sql`GREATEST(preorder_quantity - ${Number(item.quantity)}, 0)`,
-          updatedAt: new Date(),
-        }).where(eq(productVariants.id, Number(item.variantId)))
-      }
-    }
 
     const [notification] = await tx.insert(adminNotifications).values({
         event: 'payment.paid',

@@ -53,7 +53,7 @@ export default function SiteHeader() {
         className="text-[25px] font-black leading-[.9] tracking-[-.07em] max-md:text-[22px]"
         aria-label="GRAPHIC. home"
       >
-        GRAPHIC<span className="text-purple">.</span>
+        GRAPHIC<span className="text-purple">#</span>
       </Link>
       <nav
         id="site-main-navigation"

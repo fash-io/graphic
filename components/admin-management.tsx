@@ -3,27 +3,34 @@
 import { useState, type FormEvent } from 'react'
 
 type Props = {
-  section: 'products' | 'orders' | 'fulfilment' | 'newsletter' | 'shipping' | 'preorders' | 'collections' | 'creators' | 'customers' | 'content' | 'notifications' | 'media'
+  section: 'products' | 'variants' | 'orders' | 'fulfilment' | 'newsletter' | 'shipping' | 'preorders' | 'collections' | 'creators' | 'customers' | 'content' | 'notifications' | 'media'
   initial: unknown
 }
 
 export default function AdminManagement({ section, initial }: Props) {
   const [message, setMessage] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   async function send(path: string, method: 'POST' | 'PATCH', body: Record<string, unknown>) {
+    if (submitting) return false
+    setSubmitting(true)
     setMessage('')
-    const response = await fetch(path, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    })
-    const payload = await response.json().catch(() => ({})) as { error?: string }
-    if (!response.ok) {
-      setMessage(payload.error ?? 'Update failed.')
-      return false
+    try {
+      const response = await fetch(path, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const payload = await response.json().catch(() => ({})) as { error?: string }
+      if (!response.ok) {
+        setMessage(payload.error ?? 'Update failed.')
+        return false
+      }
+      setMessage('Saved.')
+      return true
+    } finally {
+      setSubmitting(false)
     }
-    setMessage('Saved.')
-    return true
   }
 
   async function submitShipping(event: FormEvent<HTMLFormElement>) {
@@ -53,6 +60,18 @@ export default function AdminManagement({ section, initial }: Props) {
       opensAt: form.get('opensAt') || null,
       closesAt: form.get('closesAt') || null,
       minimumThreshold: Number(form.get('minimumThreshold')),
+    })
+  }
+
+  async function submitVariant(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    await send('/api/admin/variants', 'POST', {
+      productId: Number(form.get('productId')),
+      size: form.get('size'),
+      colour: form.get('colour'),
+      sku: form.get('sku'),
+      preorderQuantity: Number(form.get('preorderQuantity')),
     })
   }
 
@@ -125,6 +144,37 @@ export default function AdminManagement({ section, initial }: Props) {
               <span className="text-sm">{String(order.paymentStatus)} / NGN {(Number(order.totalNgn) + Number(order.deliveryFeeNgn)).toLocaleString('en-NG')}</span>
             </div>
             <p className="text-sm">{String(order.name)} — {String(order.email)} — {String(order.phone)}</p>
+            <p className="text-xs uppercase tracking-widest text-[#706d66]">
+              Refund: {String(order.refundStatus ?? 'none')} — NGN {Number(order.refundedAmountNgn ?? 0).toLocaleString('en-NG')}
+            </p>
+            {section === 'orders' && (
+              <div className="flex flex-wrap gap-2">
+                {order.paymentStatus === 'paid' && order.refundStatus !== 'pending' && Number(order.refundedAmountNgn ?? 0) < Number(order.totalNgn) + Number(order.deliveryFeeNgn) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!window.confirm('Submit a full refund for this paid order?')) return
+                      void send('/api/admin/orders', 'PATCH', { id: order.id, action: 'refund' })
+                    }}
+                    className="border border-ink px-3 py-2 text-[10px] uppercase"
+                  >
+                    Refund
+                  </button>
+                )}
+                {order.paymentStatus !== 'paid' && order.status !== 'cancelled' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!window.confirm('Cancel this order?')) return
+                      void send('/api/admin/orders', 'PATCH', { id: order.id, action: 'cancel', reason: 'Cancelled by administrator' })
+                    }}
+                    className="border border-ink px-3 py-2 text-[10px] uppercase"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            )}
             {section === 'fulfilment' && (
               <form onSubmit={async (event) => {
                 event.preventDefault()
@@ -148,6 +198,68 @@ export default function AdminManagement({ section, initial }: Props) {
             )}
           </article>
         ))}
+        <p aria-live="polite" className="text-sm">{message}</p>
+      </div>
+    )
+  }
+
+  if (section === 'variants') {
+    const data = initial as {
+      products?: Array<Record<string, unknown>>
+      variants?: Array<Record<string, unknown>>
+    }
+    return (
+      <div className="grid gap-6">
+        <form onSubmit={submitVariant} className="grid gap-3 border border-[#bbb7aa] p-4 md:grid-cols-2">
+          <select name="productId" required className="border border-ink bg-paper px-3 py-2">
+            <option value="" disabled>Choose product</option>
+            {(data.products ?? []).map((product) => (
+              <option key={String(product.id)} value={String(product.id)}>{String(product.name)}</option>
+            ))}
+          </select>
+          <select name="size" required className="border border-ink bg-paper px-3 py-2">
+            {['XS', 'S', 'M', 'L', 'XL', 'XXL'].map((size) => <option key={size}>{size}</option>)}
+          </select>
+          <input name="colour" required placeholder="Colour" className="border border-ink bg-paper px-3 py-2" />
+          <input name="sku" placeholder="SKU" className="border border-ink bg-paper px-3 py-2" />
+          <input name="preorderQuantity" required type="number" min="0" step="1" placeholder="Preorder quantity" className="border border-ink bg-paper px-3 py-2" />
+          <button type="submit" className="bg-ink px-4 py-3 text-[10px] uppercase tracking-widest text-paper">Save variant</button>
+        </form>
+        <div className="grid gap-2">
+          {(data.variants ?? []).map((variant) => (
+            <article key={String(variant.id)} className="grid gap-3 border border-[#bbb7aa] p-4 md:grid-cols-[1fr_70px_1fr_1fr_140px_auto] md:items-center">
+              <strong>{String((data.products ?? []).find((product) => product.id === variant.productId)?.name ?? variant.productId)}</strong>
+              <span>{String(variant.size)}</span>
+              <span>{String(variant.colour)}</span>
+              <input
+                type="text"
+                defaultValue={String(variant.sku || '')}
+                placeholder="SKU"
+                className="border border-ink bg-paper px-3 py-2"
+                aria-label="Variant SKU"
+                onBlur={(event) => send('/api/admin/variants', 'PATCH', { id: variant.id, sku: event.target.value })}
+              />
+              <input
+                id={`variant-quantity-${String(variant.id)}`}
+                type="number"
+                min="0"
+                step="1"
+                defaultValue={Number(variant.preorderQuantity)}
+                className="border border-ink bg-paper px-3 py-2"
+                aria-label="Preorder quantity"
+                onBlur={(event) => {
+                  const quantity = Number(event.target.value)
+                  if (Number.isInteger(quantity) && quantity >= 0) {
+                    void send('/api/admin/variants', 'PATCH', { id: variant.id, preorderQuantity: quantity })
+                  }
+                }}
+              />
+              <button type="button" onClick={() => send('/api/admin/variants', 'PATCH', { id: variant.id, active: !variant.active })} className="border border-ink px-3 py-2 text-[10px] uppercase">
+                {variant.active ? 'Deactivate' : 'Activate'}
+              </button>
+            </article>
+          ))}
+        </div>
         <p aria-live="polite" className="text-sm">{message}</p>
       </div>
     )

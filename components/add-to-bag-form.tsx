@@ -37,7 +37,11 @@ export default function AddToBagForm({ product, available = true }: { product: B
       ?.quantity ?? 0;
   const maxSelectable = Math.max(
     0,
-    Math.min(MAX_QUANTITY_PER_LINE - inLine, MAX_UNITS_PER_ORDER - units),
+    Math.min(
+      MAX_QUANTITY_PER_LINE - inLine,
+      MAX_UNITS_PER_ORDER - units,
+      selectedVariant?.preorderQuantity ?? Number.MAX_SAFE_INTEGER,
+    ),
   );
   const selected = Math.min(quantity, maxSelectable);
   const quantityOptions = Array.from(

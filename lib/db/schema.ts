@@ -63,6 +63,7 @@ export const orders = pgTable('orders', {
   refundStatus: text('refund_status').notNull().default('none'),
   refundReference: text('refund_reference'),
   refundedAmountNgn: integer('refunded_amount_ngn').notNull().default(0),
+  pendingRefundAmountNgn: integer('pending_refund_amount_ngn').notNull().default(0),
   cancellationReason: text('cancellation_reason').notNull().default(''),
   status: text('status').notNull().default('received'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

@@ -10,6 +10,7 @@ const sections = [
     "Manage designs, prices, variants and images",
     "/admin/products",
   ],
+  ["Variants", "Configure sizes, colours, SKUs and quantities", "/admin/variants"],
   [
     "Collections",
     "Volumes, campaign content and release status",

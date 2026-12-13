@@ -20,3 +20,5 @@ ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "refund_reference" text;
 ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "refunded_amount_ngn" integer NOT NULL DEFAULT 0;
 --> statement-breakpoint
 ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "cancellation_reason" text NOT NULL DEFAULT '';
+--> statement-breakpoint
+ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "pending_refund_amount_ngn" integer NOT NULL DEFAULT 0;

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { products, productVariants } from "@/lib/db/schema";
 import { getCatalogProduct, type CatalogProduct } from "@/lib/catalog";
@@ -76,7 +76,7 @@ async function getProduct(slug: string): Promise<ProductPageProduct | null> {
         preorderQuantity: productVariants.preorderQuantity,
       })
       .from(productVariants)
-      .where(eq(productVariants.productId, product.id));
+      .where(and(eq(productVariants.productId, product.id), eq(productVariants.active, true)));
     const typedVariants = variants
       .filter((variant) => ["XS", "S", "M", "L", "XL", "XXL"].includes(variant.size))
       .map((variant) => ({ ...variant, size: variant.size as "XS" | "S" | "M" | "L" | "XL" | "XXL" }));

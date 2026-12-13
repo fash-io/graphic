@@ -44,3 +44,29 @@ export async function POST(request: Request) {
   }).returning()
   return NextResponse.json({ variant })
 }
+
+export async function PATCH(request: Request) {
+  const authError = await authorizeAdminApiRequest()
+  if (authError) return authError
+  const body = await request.json().catch(() => null) as Record<string, unknown> | null
+  const id = Number(body?.id)
+  if (!Number.isInteger(id) || id <= 0) {
+    return NextResponse.json({ error: 'Invalid variant.' }, { status: 400 })
+  }
+  const updates: Partial<typeof productVariants.$inferInsert> = { updatedAt: new Date() }
+  if (typeof body?.sku === 'string') updates.sku = body.sku.trim()
+  if (body?.preorderQuantity !== undefined) {
+    const preorderQuantity = Number(body.preorderQuantity)
+    if (!Number.isInteger(preorderQuantity) || preorderQuantity < 0) {
+      return NextResponse.json({ error: 'Preorder quantity must be zero or more.' }, { status: 400 })
+    }
+    updates.preorderQuantity = preorderQuantity
+  }
+  if (typeof body?.active === 'boolean') updates.active = body.active
+  if (Object.keys(updates).length === 1) {
+    return NextResponse.json({ error: 'No changes supplied.' }, { status: 400 })
+  }
+  const [variant] = await db.update(productVariants).set(updates).where(eq(productVariants.id, id)).returning()
+  if (!variant) return NextResponse.json({ error: 'Variant not found.' }, { status: 404 })
+  return NextResponse.json({ variant })
+}
