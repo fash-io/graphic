@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, desc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { adminNotifications, collections, contentSettings, creators, newsletterSubscribers, orders, preorders, products, productVariants, shippingZones } from '@/lib/db/schema'
+import { adminNotifications, collections, contentSettings, creators, newsletterSubscribers, orders, preorders, products, productVariants, shippingZones, submissions } from '@/lib/db/schema'
 import AdminManagement from '@/components/admin-management'
 import { getStandardTeePriceNgn } from '@/lib/pricing'
 
@@ -13,6 +13,7 @@ const sections = [
   "orders",
   "fulfilment",
   "creators",
+  "submissions",
   "customers",
   "newsletter",
   "content",
@@ -63,6 +64,11 @@ const copy: Record<
     title: "Creators",
     description: "Manage creator profiles and artwork credits.",
     fields: ["Creator name", "Handle", "Medium", "Related designs"],
+  },
+  submissions: {
+    title: "Submissions",
+    description: "Review private artwork submissions and update their review status.",
+    fields: ["Creator", "Artwork", "Status", "Internal notes"],
   },
   newsletter: {
     title: "Newsletter",
@@ -132,6 +138,7 @@ export default async function AdminSectionPage({ params }: Props) {
       if (section === 'shipping') initial = { zones: await db.select().from(shippingZones).orderBy(asc(shippingZones.id)) }
       if (section === 'collections') initial = { collections: await db.select().from(collections).orderBy(desc(collections.id)) }
       if (section === 'creators') initial = { creators: await db.select().from(creators).orderBy(desc(creators.id)) }
+      if (section === 'submissions') initial = { submissions: await db.select().from(submissions).orderBy(desc(submissions.createdAt)).limit(250) }
       if (section === 'content') initial = { settings: Object.fromEntries((await db.select().from(contentSettings)).map((row) => [row.key, row.value])) }
       if (section === 'notifications') initial = { notifications: await db.select().from(adminNotifications).orderBy(desc(adminNotifications.createdAt)).limit(100) }
       if (section === 'customers') {
@@ -173,7 +180,7 @@ export default async function AdminSectionPage({ params }: Props) {
     }
   }
 
-  const managementSections = ['products', 'variants', 'orders', 'fulfilment', 'newsletter', 'shipping', 'preorders', 'collections', 'creators', 'customers', 'content', 'notifications', 'media']
+  const managementSections = ['products', 'variants', 'orders', 'fulfilment', 'newsletter', 'shipping', 'preorders', 'collections', 'creators', 'submissions', 'customers', 'content', 'notifications', 'media']
   return (
     <main className="grid min-h-screen grid-cols-[240px_1fr] bg-[#ebe8df] text-ink max-md:grid-cols-1">
       <aside className="bg-ink px-6 py-7.5 text-paper max-md:min-h-0 max-md:px-[5%] max-md:py-4.5">
@@ -188,13 +195,23 @@ export default async function AdminSectionPage({ params }: Props) {
           aria-label="Admin navigation"
         >
           {sections.map((item) => (
-            <Link
-              className={`border-l-2 px-2.5 py-2.25 text-xs max-md:whitespace-nowrap ${item === section ? "border-purple bg-[#242424] text-paper" : "border-transparent text-[#bbb8af] hover:bg-[#242424] hover:text-paper"}`}
-              href={`/admin/${item}`}
-              key={item}
-            >
-              {copy[item].title}
-            </Link>
+            item === 'preorders' ? (
+              <span
+                key={item}
+                aria-disabled="true"
+                className="cursor-not-allowed border-l-2 border-transparent px-2.5 py-2.25 text-xs text-[#777] opacity-60 max-md:whitespace-nowrap"
+              >
+                {copy[item].title}
+              </span>
+            ) : (
+              <Link
+                className={`border-l-2 px-2.5 py-2.25 text-xs max-md:whitespace-nowrap ${item === section ? "border-purple bg-[#242424] text-paper" : "border-transparent text-[#bbb8af] hover:bg-[#242424] hover:text-paper"}`}
+                href={`/admin/${item}`}
+                key={item}
+              >
+                {copy[item].title}
+              </Link>
+            )
           ))}
         </nav>
       </aside>
@@ -216,7 +233,7 @@ export default async function AdminSectionPage({ params }: Props) {
           ) : managementSections.includes(section) ? (
             <div className="mt-6">
               <AdminManagement
-                section={section as 'products' | 'variants' | 'orders' | 'fulfilment' | 'newsletter' | 'shipping' | 'preorders' | 'collections' | 'creators' | 'customers' | 'content' | 'notifications' | 'media'}
+                section={section as 'products' | 'variants' | 'orders' | 'fulfilment' | 'newsletter' | 'shipping' | 'preorders' | 'collections' | 'creators' | 'submissions' | 'customers' | 'content' | 'notifications' | 'media'}
                 initial={initial}
               />
             </div>

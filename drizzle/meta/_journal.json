@@ -15,6 +15,13 @@
       "when": 1796864400000,
       "tag": "0001_product_variants_and_order_operations",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796868000000,
+      "tag": "0002_submission_workflow",
+      "breakpoints": true
     }
   ]
 }

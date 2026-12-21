@@ -4,18 +4,16 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
-import BagButton from "@/components/bag-button";
 
 const navigation = [
-  { href: "/shop", number: "01", label: "Shop" },
-  { href: "/archive", number: "02", label: "Archive" },
-  { href: "/creators", number: "03", label: "Creators" },
-  { href: "/about", number: "04", label: "About" },
+  { href: "/submit", number: "01", label: "Submit" },
+  { href: "/about", number: "02", label: "About" },
+  { href: "/contact", number: "03", label: "Contact" },
 ];
 
 export default function SiteHeader() {
-  const pathname = usePathname()
-  const overlay = pathname === '/'
+  const pathname = usePathname();
+  const overlay = pathname === "/";
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -53,7 +51,7 @@ export default function SiteHeader() {
         className="text-[25px] font-black leading-[.9] tracking-[-.07em] max-md:text-[22px]"
         aria-label="GRAPHIC. home"
       >
-        GRAPHIC<span className="text-purple">#</span>
+        G<span className="text-purple">#</span>
       </Link>
       <nav
         id="site-main-navigation"
@@ -83,7 +81,6 @@ export default function SiteHeader() {
         ))}
       </nav>
       <div className="col-start-3 flex items-center justify-self-end gap-3 max-md:col-start-2">
-        <BagButton />
         <button
           className="hidden place-items-center border-0 bg-transparent text-paper max-md:grid"
           type="button"

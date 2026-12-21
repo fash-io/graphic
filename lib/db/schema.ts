@@ -29,14 +29,22 @@ export const productVariants = pgTable('product_variants', {
 
 export const submissions = pgTable('submissions', {
   id: serial('id').primaryKey(),
+  submissionKey: text('submission_key').notNull().unique(),
   creatorName: text('creator_name').notNull(),
   handle: text('handle').notNull(),
   email: text('email').notNull(),
   title: text('title').notNull(),
   description: text('description').notNull(),
+  preferredGarmentColour: text('preferred_garment_colour').notNull().default(''),
   image: text('image'),
-  status: text('status').notNull().default('pending'),
+  artworkObjectKey: text('artwork_object_key'),
+  originalFilename: text('original_filename'),
+  artworkMimeType: text('artwork_mime_type'),
+  artworkSize: integer('artwork_size'),
+  status: text('status').notNull().default('new'),
+  adminNotes: text('admin_notes').notNull().default(''),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
 export const orders = pgTable('orders', {
