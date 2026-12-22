@@ -24,6 +24,18 @@ pnpm dlx auth@latest create-admin --email you@example.com --name "GRAPHIC Owner"
 
 The admin form only accepts existing accounts. Public sign-up is disabled.
 
+## Submission email notifications
+
+Submission notifications use EmailJS when `EMAILJS_SERVICE_ID`,
+`EMAILJS_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY`, and `EMAILJS_PRIVATE_KEY` are
+configured. Enable server-side API access in the EmailJS account security
+settings. Set `GRAPHIC_ADMIN_EMAIL` to the address that should receive
+submission alerts.
+
+The EmailJS template should accept `to_email`, `subject`, and `message`
+template parameters. If EmailJS is not configured, the existing Resend
+variables (`RESEND_API_KEY` and `RESEND_FROM`) remain available as a fallback.
+
 ## Neon database setup
 
 1. Create a Neon project and database.

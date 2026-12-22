@@ -49,15 +49,36 @@ CREATE TABLE IF NOT EXISTS products (
 
 CREATE TABLE IF NOT EXISTS submissions (
   id SERIAL PRIMARY KEY,
+  submission_key TEXT NOT NULL UNIQUE,
   creator_name TEXT NOT NULL,
   handle TEXT NOT NULL,
   email TEXT NOT NULL,
   title TEXT NOT NULL,
   description TEXT NOT NULL,
+  preferred_garment_colour TEXT NOT NULL DEFAULT '',
   image TEXT,
-  status TEXT NOT NULL DEFAULT 'pending',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  artwork_object_key TEXT,
+  original_filename TEXT,
+  artwork_mime_type TEXT,
+  artwork_size INTEGER,
+  status TEXT NOT NULL DEFAULT 'new',
+  admin_notes TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS submission_key TEXT;
+UPDATE submissions SET submission_key = 'legacy-' || id::text WHERE submission_key IS NULL OR submission_key = '';
+ALTER TABLE submissions ALTER COLUMN submission_key SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS submissions_submission_key_idx ON submissions(submission_key);
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS preferred_garment_colour TEXT NOT NULL DEFAULT '';
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS artwork_object_key TEXT;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS original_filename TEXT;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS artwork_mime_type TEXT;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS artwork_size INTEGER;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS admin_notes TEXT NOT NULL DEFAULT '';
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE submissions ALTER COLUMN status SET DEFAULT 'new';
 
 CREATE TABLE IF NOT EXISTS orders (
   id SERIAL PRIMARY KEY,

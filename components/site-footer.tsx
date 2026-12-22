@@ -2,26 +2,22 @@ import Link from "next/link";
 
 const footerGroups = [
   {
-    title: "Shop",
+    title: "Submit",
     links: [
-      { label: "VOL. 001", href: "/shop" },
-      { label: "Archive", href: "/archive" },
-    ],
-  },
-  {
-    title: "Company",
-    links: [
-      { label: "Creators", href: "/creators" },
+      { label: "Your artwork", href: "/submit" },
       { label: "About", href: "/about" },
     ],
   },
   {
-    title: "Support",
+    title: "GRAPHIC.",
     links: [
-      { label: "FAQs", href: "/support/faqs" },
-      { label: "Contact", href: "/support/contact" },
-      { label: "Shipping", href: "/support/shipping" },
-      { label: "Returns", href: "/support/returns" },
+      { label: "VOL. 001", href: "/" },
+      { label: "Contact", href: "/contact" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
       { label: "Privacy", href: "/privacy" },
       { label: "Terms", href: "/terms" },
     ],

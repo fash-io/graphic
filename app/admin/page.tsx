@@ -1,16 +1,25 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { newsletterSubscribers, orders, preorders } from "@/lib/db/schema";
+import {
+  newsletterSubscribers,
+  orders,
+  preorders,
+  submissions,
+} from "@/lib/db/schema";
 import { isPreorderWindowOpen } from "@/lib/preorder-window.mjs";
 
-const sections = [
+const sections: Array<[string, string, string, boolean?]> = [
   [
     "Products",
     "Manage designs, prices, variants and images",
     "/admin/products",
   ],
-  ["Variants", "Configure sizes, colours, SKUs and quantities", "/admin/variants"],
+  [
+    "Variants",
+    "Configure sizes, colours, SKUs and quantities",
+    "/admin/variants",
+  ],
   [
     "Collections",
     "Volumes, campaign content and release status",
@@ -19,6 +28,7 @@ const sections = [
   ["Orders", "Customer details and payment states", "/admin/orders"],
   ["Fulfilment", "Production and dispatch updates", "/admin/fulfilment"],
   ["Creators", "Profiles, credits and related artwork", "/admin/creators"],
+  ["Submissions", "Review private artwork submissions", "/admin/submissions"],
   ["Newsletter", "Subscriber list and export", "/admin/newsletter"],
   ["Media", "Upload campaign and product images", "/admin/media"],
   ["Customers", "Purchase history and guest records", "/admin/customers"],
@@ -28,6 +38,7 @@ const sections = [
     "Preorders",
     "Windows, thresholds and production exports",
     "/admin/preorders",
+    true,
   ],
   ["Notifications", "Operational alerts and events", "/admin/notifications"],
 ];
@@ -36,8 +47,9 @@ export default async function AdminPage() {
   let paidOrders = 0;
   let pendingPayments = 0;
   let subscribers = 0;
+  let submissionCount = 0;
   let preorderStatus = "not configured";
-  let metricsAvailable = true
+  let metricsAvailable = true;
   if (process.env.DATABASE_URL) {
     try {
       const allOrders = await db.select().from(orders);
@@ -51,6 +63,8 @@ export default async function AdminPage() {
       subscribers = subscriberRows.filter(
         (subscriber) => subscriber.consented,
       ).length;
+      const submissionRows = await db.select().from(submissions);
+      submissionCount = submissionRows.length;
       const [preorder] = await db
         .select()
         .from(preorders)
@@ -60,8 +74,8 @@ export default async function AdminPage() {
         preorderStatus = isPreorderWindowOpen(preorder) ? "open" : "closed";
       }
     } catch (error) {
-      console.error('Admin overview data query failed:', error)
-      metricsAvailable = false
+      console.error("Admin overview data query failed:", error);
+      metricsAvailable = false;
     }
   }
   return (
@@ -77,14 +91,24 @@ export default async function AdminPage() {
           className="flex flex-col gap-1 overflow-x-auto pb-1 max-md:flex-row"
           aria-label="Admin navigation"
         >
-          {sections.map(([title, , href]) => (
-            <Link
-              className="border-l-2 border-transparent px-2.5 py-2.25 text-xs text-[#bbb8af] hover:bg-[#242424] hover:text-paper max-md:whitespace-nowrap"
-              href={href as string}
-              key={title}
-            >
-              {title}
-            </Link>
+          {sections.map(([title, , href, disabled]) => (
+            disabled ? (
+              <span
+                key={title}
+                aria-disabled="true"
+                className="cursor-not-allowed border-l-2 border-transparent px-2.5 py-2.25 text-xs text-[#777] opacity-60 max-md:whitespace-nowrap"
+              >
+                {title}
+              </span>
+            ) : (
+              <Link
+                className="border-l-2 border-transparent px-2.5 py-2.25 text-xs text-[#bbb8af] hover:bg-[#242424] hover:text-paper max-md:whitespace-nowrap"
+                href={href as string}
+                key={title}
+              >
+                {title}
+              </Link>
+            )
           ))}
         </nav>
       </aside>
@@ -98,11 +122,14 @@ export default async function AdminPage() {
           </h1>
         </header>
         {!metricsAvailable && (
-          <p role="alert" className="mb-5 border border-red-800 bg-red-50 p-4 text-sm text-red-900">
+          <p
+            role="alert"
+            className="mb-5 border border-red-800 bg-red-50 p-4 text-sm text-red-900"
+          >
             Dashboard data is temporarily unavailable. Refresh to try again.
           </p>
         )}
-        <div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
+        <div className="grid grid-cols-5 gap-3 max-xl:grid-cols-3 max-md:grid-cols-2">
           <article className="min-h-37.5 border border-[#bbb7aa] bg-paper p-4.5">
             <span className="text-[9px] uppercase tracking-[.08em]">
               Paid orders
@@ -132,6 +159,15 @@ export default async function AdminPage() {
           </article>
           <article className="min-h-37.5 border border-[#bbb7aa] bg-paper p-4.5">
             <span className="text-[9px] uppercase tracking-[.08em]">
+              Submissions
+            </span>
+            <strong className="mb-2 mt-7 block font-display text-[38px] font-normal">
+              {metricsAvailable ? submissionCount : "—"}
+            </strong>
+            <p className="text-[10px] text-[#706d66]">Artwork received</p>
+          </article>
+          <article className="min-h-37.5 border border-[#bbb7aa] bg-paper p-4.5">
+            <span className="text-[9px] uppercase tracking-[.08em]">
               Preorder
             </span>
             <strong className="mb-2 mt-7 block font-display text-[38px] font-normal">
@@ -141,18 +177,32 @@ export default async function AdminPage() {
           </article>
         </div>
         <div className="mt-7.5 grid grid-cols-2 gap-3 max-md:grid-cols-1">
-          {sections.map(([title, copy, href]) => (
-            <Link
-              className="min-h-37.5 border border-[#bbb7aa] bg-paper p-5"
-              href={href as string}
-              key={title}
-            >
-              <span className="font-display text-[22px]">{title}</span>
-              <p className="my-3 min-h-9.5 text-[11px] leading-snug text-[#706d66]">
-                {copy}
-              </p>
-              <b className="text-[9px] uppercase tracking-[.08em]">Open →</b>
-            </Link>
+          {sections.map(([title, copy, href, disabled]) => (
+            disabled ? (
+              <div
+                key={title}
+                aria-disabled="true"
+                className="min-h-37.5 cursor-not-allowed border border-[#bbb7aa] bg-[#ddd9cf] p-5 opacity-60"
+              >
+                <span className="font-display text-[22px]">{title}</span>
+                <p className="my-3 min-h-9.5 text-[11px] leading-snug text-[#706d66]">
+                  {copy}
+                </p>
+                <b className="text-[9px] uppercase tracking-[.08em]">Unavailable</b>
+              </div>
+            ) : (
+              <Link
+                className="min-h-37.5 border border-[#bbb7aa] bg-paper p-5"
+                href={href as string}
+                key={title}
+              >
+                <span className="font-display text-[22px]">{title}</span>
+                <p className="my-3 min-h-9.5 text-[11px] leading-snug text-[#706d66]">
+                  {copy}
+                </p>
+                <b className="text-[9px] uppercase tracking-[.08em]">Open →</b>
+              </Link>
+            )
           ))}
         </div>
       </section>

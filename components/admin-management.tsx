@@ -3,13 +3,16 @@
 import { useState, type FormEvent } from 'react'
 
 type Props = {
-  section: 'products' | 'variants' | 'orders' | 'fulfilment' | 'newsletter' | 'shipping' | 'preorders' | 'collections' | 'creators' | 'customers' | 'content' | 'notifications' | 'media'
+  section: 'products' | 'variants' | 'orders' | 'fulfilment' | 'newsletter' | 'shipping' | 'preorders' | 'collections' | 'creators' | 'submissions' | 'customers' | 'content' | 'notifications' | 'media'
   initial: unknown
 }
 
 export default function AdminManagement({ section, initial }: Props) {
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [submissionFilter, setSubmissionFilter] = useState('all')
+  const [submissionStatuses, setSubmissionStatuses] = useState<Record<string, string>>({})
+  const [submissionNotes, setSubmissionNotes] = useState<Record<string, string>>({})
 
   async function send(path: string, method: 'POST' | 'PATCH', body: Record<string, unknown>) {
     if (submitting) return false
@@ -384,6 +387,94 @@ export default function AdminManagement({ section, initial }: Props) {
             <span>{String(creator.handle)}</span>
           </div>
         ))}
+        <p aria-live="polite" className="text-sm">{message}</p>
+      </div>
+    )
+  }
+
+  if (section === 'submissions') {
+    const data = initial as { submissions?: Array<Record<string, unknown>> }
+    const statusOptions = ['new', 'reviewing', 'needs_changes', 'approved', 'rejected', 'published', 'pending']
+    const filtered = (data?.submissions ?? []).filter((submission) =>
+      submissionFilter === 'all' || submission.status === submissionFilter,
+    )
+    return (
+      <div className="grid gap-5">
+        <label className="grid w-fit gap-2 text-[10px] uppercase tracking-widest">
+          Filter by status
+          <select value={submissionFilter} onChange={(event) => setSubmissionFilter(event.target.value)} className="border border-ink bg-paper px-3 py-2 text-sm tracking-normal">
+            <option value="all">All submissions</option>
+            {statusOptions.map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
+          </select>
+        </label>
+        {filtered.map((submission) => (
+          <article key={String(submission.id)} className="grid gap-4 border border-[#bbb7aa] p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <strong className="text-lg">{String(submission.title)}</strong>
+                <p className="text-sm text-[#706d66]">{String(submission.creatorName)} / {String(submission.email)}</p>
+              </div>
+              <span className="text-[10px] uppercase tracking-widest">{String(submission.status)}</span>
+            </div>
+            <div className="grid gap-2 text-sm md:grid-cols-2">
+              <p><strong>Social:</strong> {String(submission.handle || 'Not provided')}</p>
+              <p><strong>Preferred colour:</strong> {String(submission.preferredGarmentColour || 'Not provided')}</p>
+              <p><strong>Submitted:</strong> {submission.createdAt ? new Date(String(submission.createdAt)).toLocaleString() : 'Unknown'}</p>
+              <p><strong>File:</strong> {String(submission.originalFilename || 'Not available')} ({String(submission.artworkMimeType || 'unknown')}, {Number(submission.artworkSize || 0).toLocaleString()} bytes)</p>
+            </div>
+            <p className="text-sm leading-relaxed">{String(submission.description || 'No description provided.')}</p>
+            {submission.artworkObjectKey ? (
+              <div className="flex flex-wrap gap-2">
+                <a href={`/api/admin/submissions/${String(submission.id)}/artwork`} target="_blank" rel="noreferrer" className="border border-ink px-3 py-2 text-[10px] uppercase">
+                  Preview artwork
+                </a>
+                <a href={`/api/admin/submissions/${String(submission.id)}/artwork?download=1`} className="border border-ink px-3 py-2 text-[10px] uppercase">
+                  Download original
+                </a>
+              </div>
+            ) : (
+              <p className="text-sm text-[#706d66]">Original artwork is not available for this record.</p>
+            )}
+            <div className="grid gap-3 md:grid-cols-[180px_1fr]">
+              <label className="grid gap-2 text-[10px] uppercase tracking-widest">
+                Status
+                <select
+                  value={submissionStatuses[String(submission.id)] ?? String(submission.status)}
+                  onChange={(event) => {
+                    const status = event.target.value
+                    setSubmissionStatuses((current) => ({ ...current, [String(submission.id)]: status }))
+                    void send('/api/admin/submissions', 'PATCH', {
+                      id: submission.id,
+                      status,
+                      adminNotes: submissionNotes[String(submission.id)] ?? String(submission.adminNotes ?? ''),
+                    })
+                  }}
+                  className="border border-ink bg-paper px-3 py-2 text-sm tracking-normal"
+                >
+                  {statusOptions.map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
+                </select>
+              </label>
+              <label className="grid gap-2 text-[10px] uppercase tracking-widest">
+                Internal notes
+                <textarea
+                  value={submissionNotes[String(submission.id)] ?? String(submission.adminNotes ?? '')}
+                  maxLength={4000}
+                  onChange={(event) => setSubmissionNotes((current) => ({
+                    ...current,
+                    [String(submission.id)]: event.target.value,
+                  }))}
+                  onBlur={(event) => void send('/api/admin/submissions', 'PATCH', {
+                    id: submission.id,
+                    status: submissionStatuses[String(submission.id)] ?? String(submission.status),
+                    adminNotes: event.target.value,
+                  })}
+                  className="min-h-24 border border-ink bg-paper px-3 py-2 text-sm tracking-normal"
+                />
+              </label>
+            </div>
+          </article>
+        ))}
+        {filtered.length === 0 && <p className="text-sm text-[#706d66]">No submissions match this filter.</p>}
         <p aria-live="polite" className="text-sm">{message}</p>
       </div>
     )
