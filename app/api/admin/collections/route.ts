@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     status: body?.status === 'archived' ? 'archived' : 'active',
     campaignLine: typeof body?.campaignLine === 'string' ? body.campaignLine : '',
     description: typeof body?.description === 'string' ? body.description : '',
-    coverImage: typeof body?.coverImage === 'string' ? body.coverImage : '/graphic-campaign.png',
+    coverImage: typeof body?.coverImage === 'string' ? body.coverImage : '/graphic-campaign.webp',
   }).onConflictDoUpdate({
     target: collections.slug,
     set: {
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
       status: body?.status === 'archived' ? 'archived' : 'active',
       campaignLine: typeof body?.campaignLine === 'string' ? body.campaignLine : '',
       description: typeof body?.description === 'string' ? body.description : '',
-      coverImage: typeof body?.coverImage === 'string' ? body.coverImage : '/graphic-campaign.png',
+      coverImage: typeof body?.coverImage === 'string' ? body.coverImage : '/graphic-campaign.webp',
     },
   }).returning()
   return NextResponse.json({ collection: row })

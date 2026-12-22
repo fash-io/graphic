@@ -21,7 +21,7 @@ export default function ClosingCampaign() {
       </div>
       <div className="relative min-h-162.5 max-md:row-start-2 max-md:min-h-65">
         <Image
-          src="/graphic-print-wall.png"
+          src="/graphic-print-wall.webp"
           alt="A wall of graphic artwork"
           fill
           sizes="(max-width: 760px) 100vw, 50vw"

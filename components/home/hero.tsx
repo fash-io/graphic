@@ -1,16 +1,21 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, ArrowRight } from "lucide-react";
-import { db } from '@/lib/db'
-import { contentSettings } from '@/lib/db/schema'
-import { eq } from 'drizzle-orm'
+import { db } from "@/lib/db";
+import { contentSettings } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 
 export default async function HomeHero() {
-  let hero: Record<string, string> = {}
+  let hero: Record<string, string> = {};
   if (process.env.DATABASE_URL) {
     try {
-      const [row] = await db.select().from(contentSettings).where(eq(contentSettings.key, 'homepageHero')).limit(1)
-      if (row?.value && typeof row.value === 'object') hero = row.value as Record<string, string>
+      const [row] = await db
+        .select()
+        .from(contentSettings)
+        .where(eq(contentSettings.key, "homepageHero"))
+        .limit(1);
+      if (row?.value && typeof row.value === "object")
+        hero = row.value as Record<string, string>;
     } catch {}
   }
   return (
@@ -20,7 +25,7 @@ export default async function HomeHero() {
       aria-labelledby="hero-title"
     >
       <Image
-        src="/graphic-campaign.png"
+        src="/graphic-campaign.webp"
         alt="Model wearing a GRAPHIC. T-shirt against a vivid red campaign backdrop"
         fill
         priority
@@ -31,7 +36,7 @@ export default async function HomeHero() {
 
       <div className="absolute bottom-[9%] right-[5%] z-2 aspect-4/5 w-[22%] rotate-3 overflow-hidden border-[7px] border-paper bg-paper shadow-[14px_14px_0_rgba(128,68,200,.8)] max-md:bottom-auto max-md:left-[5%] max-md:right-auto max-md:top-[16%] max-md:w-[22%] max-md:border-4">
         <Image
-          src="/graphic-print-wall.png"
+          src="/graphic-print-wall.webp"
           alt="A vivid collage of GRAPHIC. print and illustration references"
           fill
           priority
@@ -50,9 +55,7 @@ export default async function HomeHero() {
             className="font-display text-[clamp(68px,7.8vw,120px)] font-normal leading-[.78] tracking-[-.085em] max-[1000px]:text-[clamp(64px,8.5vw,96px)] max-md:text-[clamp(54px,15vw,76px)] max-md:leading-[.84]"
           >
             {hero.headline ? (
-              <>
-                {hero.headline}
-              </>
+              <>{hero.headline}</>
             ) : (
               <>
                 THE WORLD
@@ -64,16 +67,16 @@ export default async function HomeHero() {
             )}
           </h1>
           <p className="ml-1 mt-6 font-display text-[clamp(22px,2.5vw,34px)] leading-none tracking-[-.04em] text-[#e2d9f1] max-md:mt-4 max-md:text-[23px]">
-            {hero.supportingHeadline ?? 'WE JUST PUT IT ON A TEE.'}
+            {hero.supportingHeadline ?? "WE JUST PUT IT ON A TEE."}
           </p>
         </div>
 
         <div className="mt-9 flex items-center gap-7 max-md:mt-6 max-md:flex-col max-md:items-start max-md:gap-5">
           <Link
-            href={hero.primaryHref ?? '/shop'}
+            href={hero.primaryHref ?? "/shop"}
             className="inline-flex min-h-13 items-center justify-between gap-9 bg-paper px-5 text-[11px] font-bold uppercase tracking-[.08em] text-ink transition-transform hover:-translate-y-0.75 max-md:w-full max-md:max-w-87.5"
           >
-            {hero.primaryCta ?? 'Shop VOL. 001'} <ArrowRight size={18} />
+            {hero.primaryCta ?? "Shop VOL. 001"} <ArrowRight size={18} />
           </Link>
           <Link
             href="#collection"

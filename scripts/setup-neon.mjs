@@ -1,35 +1,43 @@
-import { readFile } from 'node:fs/promises'
-import { Pool } from 'pg'
-import { DEFAULT_STANDARD_TEE_PRICE_NGN } from '../lib/pricing-config.mjs'
+import { readFile } from "node:fs/promises";
+import { Pool } from "pg";
+import { DEFAULT_STANDARD_TEE_PRICE_NGN } from "../lib/pricing-config.mjs";
 
 function readEnvFile(contents) {
-  const values = {}
+  const values = {};
   for (const line of contents.split(/\r?\n/)) {
-    const match = line.match(/^([^#][^=]*)=(.*)$/)
-    if (match) values[match[1].trim()] = match[2].trim().replace(/^["']|["']$/g, '')
+    const match = line.match(/^([^#][^=]*)=(.*)$/);
+    if (match)
+      values[match[1].trim()] = match[2].trim().replace(/^["']|["']$/g, "");
   }
-  return values
+  return values;
 }
 
-const fileEnv = readEnvFile(await readFile('.env.local', 'utf8').catch(() => ''))
-const connectionString = process.env.DATABASE_URL || fileEnv.DATABASE_URL
-const seedDemoData = (process.env.SEED_DEMO_DATA || fileEnv.SEED_DEMO_DATA) === 'true'
-if (seedDemoData && process.env.NODE_ENV !== 'development') {
-  throw new Error('Demo seed data may only be enabled in development')
+const fileEnv = readEnvFile(
+  await readFile(".env.local", "utf8").catch(() => ""),
+);
+const connectionString = process.env.DATABASE_URL || fileEnv.DATABASE_URL;
+const seedDemoData =
+  (process.env.SEED_DEMO_DATA || fileEnv.SEED_DEMO_DATA) === "true";
+if (seedDemoData && process.env.NODE_ENV !== "development") {
+  throw new Error("Demo seed data may only be enabled in development");
 }
-const configuredPrice = Number(process.env.STANDARD_TEE_PRICE_NGN || fileEnv.STANDARD_TEE_PRICE_NGN || DEFAULT_STANDARD_TEE_PRICE_NGN)
+const configuredPrice = Number(
+  process.env.STANDARD_TEE_PRICE_NGN ||
+    fileEnv.STANDARD_TEE_PRICE_NGN ||
+    DEFAULT_STANDARD_TEE_PRICE_NGN,
+);
 if (!Number.isSafeInteger(configuredPrice) || configuredPrice <= 0) {
-  throw new Error('STANDARD_TEE_PRICE_NGN must be a positive whole number')
+  throw new Error("STANDARD_TEE_PRICE_NGN must be a positive whole number");
 }
 
 if (!connectionString) {
-  throw new Error('DATABASE_URL is not configured')
+  throw new Error("DATABASE_URL is not configured");
 }
 
 const pool = new Pool({
   connectionString,
   ssl: { rejectUnauthorized: false },
-})
+});
 
 const schemaSql = `
 CREATE TABLE IF NOT EXISTS products (
@@ -264,13 +272,15 @@ CREATE TABLE IF NOT EXISTS product_variants (
 CREATE UNIQUE INDEX IF NOT EXISTS product_variants_product_size_colour_idx
 ON product_variants(product_id, size, colour);
 
-${seedDemoData ? `
+${
+  seedDemoData
+    ? `
 INSERT INTO products (slug, name, category, price_usd, price_ngn, note, image, image_alt, edition, availability)
 VALUES
-  ('copy-machine-romance', 'Copy Machine Romance', 'RAW', 0, ${configuredPrice}, 'A love letter with bad registration.', '/products/copy-machine-romance.png', 'Ivory T-shirt with a rough red and black heart print.', '001-A', 'preorder_open'),
-  ('flower-with-teeth', 'Flower With Teeth', 'POP', 0, ${configuredPrice}, 'Cute until you get too close.', '/products/flower-with-teeth.png', 'Black T-shirt with a bright yellow grinning flower print.', '001-B', 'preorder_open'),
-  ('something-is-wrong', 'Something Is Wrong', 'ODD', 0, ${configuredPrice}, 'No further explanation.', '/products/something-is-wrong.png', 'Black T-shirt with a strange red and cream face print.', '001-C', 'preorder_open'),
-  ('too-much-feeling', 'Too Much Feeling', 'TYPE', 0, ${configuredPrice}, 'For wearing on the outside.', '/products/too-much-feeling.png', 'Dusty pink T-shirt with an expressive red heart print.', '001-D', 'preorder_open')
+  ('copy-machine-romance', 'Copy Machine Romance', 'RAW', 0, ${configuredPrice}, 'A love letter with bad registration.', '/products/copy-machine-romance.webp', 'Ivory T-shirt with a rough red and black heart print.', '001-A', 'preorder_open'),
+  ('flower-with-teeth', 'Flower With Teeth', 'POP', 0, ${configuredPrice}, 'Cute until you get too close.', '/products/flower-with-teeth.webp', 'Black T-shirt with a bright yellow grinning flower print.', '001-B', 'preorder_open'),
+  ('something-is-wrong', 'Something Is Wrong', 'ODD', 0, ${configuredPrice}, 'No further explanation.', '/products/something-is-wrong.webp', 'Black T-shirt with a strange red and cream face print.', '001-C', 'preorder_open'),
+  ('too-much-feeling', 'Too Much Feeling', 'TYPE', 0, ${configuredPrice}, 'For wearing on the outside.', '/products/too-much-feeling.webp', 'Dusty pink T-shirt with an expressive red heart print.', '001-D', 'preorder_open')
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO collections (slug, name, release_year, status, campaign_line, description, cover_image)
@@ -281,7 +291,7 @@ VALUES (
   'active',
   'The world is the designer.',
   'The first collection brings together four original graphic T-shirts from selected artists and perspectives.',
-  '/graphic-campaign.png'
+  '/graphic-campaign.webp'
 )
 ON CONFLICT (slug) DO NOTHING;
 
@@ -291,52 +301,66 @@ ON CONFLICT (collection_slug) DO NOTHING;
 
 INSERT INTO creators (slug, name, handle, medium, portrait_image, introduction)
 VALUES
-  ('tapeworm-press', 'Tapeworm Press', '@demo.tapeworm', 'Print / collage (fictional)', '/creators/tapeworm-press.png', 'Fictional demo creator profile. Collage, print, and torn-paper graphics made for the wall.'),
-  ('sunny-side-down', 'Sunny Side Down', '@demo.sunny', 'Illustration (fictional)', '/creators/sunny-side-down.png', 'Fictional demo creator profile. Bright, oddball illustration with a cheerful point of view.'),
-  ('mono-mother', 'Mono Mother', '@demo.monomother', 'Linework (fictional)', '/creators/mono-mother.png', 'Fictional demo creator profile. Line-led work, sharp portraits, and hand-drawn detail.'),
-  ('bad-weather-club', 'Bad Weather Club', '@demo.badweather', 'Graphic design (fictional)', '/creators/bad-weather-club.png', 'Fictional demo creator profile. Weather reports from the loud end of the visual spectrum.')
+  ('tapeworm-press', 'Tapeworm Press', '@demo.tapeworm', 'Print / collage (fictional)', '/creators/tapeworm-press.webp', 'Fictional demo creator profile. Collage, print, and torn-paper graphics made for the wall.'),
+  ('sunny-side-down', 'Sunny Side Down', '@demo.sunny', 'Illustration (fictional)', '/creators/sunny-side-down.webp', 'Fictional demo creator profile. Bright, oddball illustration with a cheerful point of view.'),
+  ('mono-mother', 'Mono Mother', '@demo.monomother', 'Linework (fictional)', '/creators/mono-mother.webp', 'Fictional demo creator profile. Line-led work, sharp portraits, and hand-drawn detail.'),
+  ('bad-weather-club', 'Bad Weather Club', '@demo.badweather', 'Graphic design (fictional)', '/creators/bad-weather-club.webp', 'Fictional demo creator profile. Weather reports from the loud end of the visual spectrum.')
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO product_images (product_id, url, alt, label, sort_order)
-SELECT p.id, '/products/copy-machine-romance.png', 'Ivory T-shirt with a rough red and black heart print.', '01 / Front', 1
+SELECT p.id, '/products/copy-machine-romance.webp', 'Ivory T-shirt with a rough red and black heart print.', '01 / Front', 1
 FROM products p WHERE p.slug = 'copy-machine-romance'
 ON CONFLICT DO NOTHING;
 
 INSERT INTO product_images (product_id, url, alt, label, sort_order)
-SELECT p.id, '/products/copy-machine-romance.png', 'Photography pending: print detail view.', '02 / Print detail', 2
+SELECT p.id, '/products/copy-machine-romance.webp', 'Photography pending: print detail view.', '02 / Print detail', 2
 FROM products p WHERE p.slug = 'copy-machine-romance'
 ON CONFLICT DO NOTHING;
 
 INSERT INTO product_images (product_id, url, alt, label, sort_order)
-SELECT p.id, '/products/copy-machine-romance.png', 'Photography pending: back view.', '03 / Back', 3
+SELECT p.id, '/products/copy-machine-romance.webp', 'Photography pending: back view.', '03 / Back', 3
 FROM products p WHERE p.slug = 'copy-machine-romance'
 ON CONFLICT DO NOTHING;
 
 INSERT INTO product_images (product_id, url, alt, label, sort_order)
-SELECT p.id, '/products/copy-machine-romance.png', 'Photography pending: model view.', '04 / Worn', 4
+SELECT p.id, '/products/copy-machine-romance.webp', 'Photography pending: model view.', '04 / Worn', 4
 FROM products p WHERE p.slug = 'copy-machine-romance'
 ON CONFLICT DO NOTHING;
-` : ''}
 `
+    : ""
+}
+`;
 
 try {
-  await pool.query(schemaSql)
+  await pool.query(schemaSql);
   await pool.query(
     `INSERT INTO content_settings (key, value)
      VALUES ('standard_tee_price_ngn', $1::jsonb)
      ON CONFLICT (key) DO NOTHING`,
     [JSON.stringify(configuredPrice)],
-  )
-  const [priceSetting] = (await pool.query(
-    `SELECT value FROM content_settings WHERE key = 'standard_tee_price_ngn'`,
-  )).rows
-  const standardPriceNgn = Number(priceSetting?.value)
+  );
+  const [priceSetting] = (
+    await pool.query(
+      `SELECT value FROM content_settings WHERE key = 'standard_tee_price_ngn'`,
+    )
+  ).rows;
+  const standardPriceNgn = Number(priceSetting?.value);
   if (!Number.isSafeInteger(standardPriceNgn) || standardPriceNgn <= 0) {
-    throw new Error('Stored standard_tee_price_ngn must be a positive whole number')
+    throw new Error(
+      "Stored standard_tee_price_ngn must be a positive whole number",
+    );
   }
-  const shippingLagos = Number(process.env.SHIPPING_LAGOS_NGN || fileEnv.SHIPPING_LAGOS_NGN || 10858)
-  const shippingOther = Number(process.env.SHIPPING_OTHER_NIGERIA_NGN || fileEnv.SHIPPING_OTHER_NIGERIA_NGN || 14835)
-  const shippingPickup = Number(process.env.SHIPPING_PICKUP_NGN || fileEnv.SHIPPING_PICKUP_NGN || 0)
+  const shippingLagos = Number(
+    process.env.SHIPPING_LAGOS_NGN || fileEnv.SHIPPING_LAGOS_NGN || 10858,
+  );
+  const shippingOther = Number(
+    process.env.SHIPPING_OTHER_NIGERIA_NGN ||
+      fileEnv.SHIPPING_OTHER_NIGERIA_NGN ||
+      14835,
+  );
+  const shippingPickup = Number(
+    process.env.SHIPPING_PICKUP_NGN || fileEnv.SHIPPING_PICKUP_NGN || 0,
+  );
   await pool.query(
     `INSERT INTO shipping_zones (slug, name, fee_ngn, estimated_delivery, active)
      VALUES
@@ -345,10 +369,12 @@ try {
        ('pickup', 'Pickup', $3, 'Confirmed separately', TRUE)
      ON CONFLICT (slug) DO NOTHING`,
     [shippingLagos, shippingOther, shippingPickup],
-  )
-  console.log(seedDemoData
-    ? 'Neon schema is ready; requested demo seed records were inserted only when absent.'
-    : 'Neon schema is ready; existing product and creator records were preserved.')
+  );
+  console.log(
+    seedDemoData
+      ? "Neon schema is ready; requested demo seed records were inserted only when absent."
+      : "Neon schema is ready; existing product and creator records were preserved.",
+  );
 } finally {
-  await pool.end()
+  await pool.end();
 }

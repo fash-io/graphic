@@ -1,14 +1,29 @@
-@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@400;500;600;700&display=swap');
-@import 'tailwindcss';
-@import 'tw-animate-css';
-@import 'shadcn/tailwind.css';
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/DMSans-VariableFont_opsz,wght.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Archivo Black";
+  src: url("/fonts/ArchivoBlack-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
 
 @theme {
   --color-paper: #f2f0e9;
   --color-ink: #111111;
   --color-purple: #8044c8;
-  --font-display: 'Archivo Black', Arial, sans-serif;
-  --font-body: 'DM Sans', Arial, sans-serif;
+  --font-display: "Archivo Black", Arial, sans-serif;
+  --font-body: "DM Sans", Arial, sans-serif;
 }
 
 @layer base {
