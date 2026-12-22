@@ -18,7 +18,7 @@ const submissions: Submission[] = [
     creator: "Tapeworm Press",
     handle: "@tapeworm.press",
     medium: "SCREENPRINT",
-    image: "/creators/tapeworm-press.png",
+    image: "/creators/tapeworm-press.webp",
     alt: "Torn-paper collage in acid lime, red and black with halftone dots on a cream background.",
   },
   {
@@ -27,7 +27,7 @@ const submissions: Submission[] = [
     creator: "Egg Club Studio",
     handle: "@sunnysidedown",
     medium: "RISO",
-    image: "/creators/sunny-side-down.png",
+    image: "/creators/sunny-side-down.webp",
     alt: "Grinning hand-drawn fried egg in yellow and red outline with black ink and a misregistered print.",
   },
   {
@@ -36,7 +36,7 @@ const submissions: Submission[] = [
     creator: "Lou Ferrante",
     handle: "@lou.draws",
     medium: "LINE / TWO COLOR",
-    image: "/creators/mono-mother.png",
+    image: "/creators/mono-mother.webp",
     alt: "Black line portrait of a hand holding a rose, with a cobalt blue accent behind it.",
   },
   {
@@ -45,7 +45,7 @@ const submissions: Submission[] = [
     creator: "Bad Weather Club",
     handle: "@badweather.club",
     medium: "STORM / SCREENPRINT",
-    image: "/creators/bad-weather-club.png",
+    image: "/creators/bad-weather-club.webp",
     alt: "Cartoon storm clouds with lightning bolts and raindrops in red, lime and black on pale pink.",
   },
 ];

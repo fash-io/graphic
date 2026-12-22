@@ -63,7 +63,7 @@ export default function SubmitPage() {
 
         <div className="relative min-h-145 max-md:hidden">
           <Image
-            src="/graphic-print-wall.png"
+            src="/graphic-print-wall.webp"
             alt="A wall of original graphic artwork"
             fill
             sizes="(max-width: 767px) 100vw, 42vw"

@@ -4,18 +4,22 @@ const creators = [
   {
     name: "Tapeworm Press",
     work: "Print / collage",
-    image: "/creators/tapeworm-press.png",
+    image: "/creators/tapeworm-press.webp",
   },
   {
     name: "Sunny Side Down",
     work: "Illustration",
-    image: "/creators/sunny-side-down.png",
+    image: "/creators/sunny-side-down.webp",
   },
-  { name: "Mono Mother", work: "Linework", image: "/creators/mono-mother.png" },
+  {
+    name: "Mono Mother",
+    work: "Linework",
+    image: "/creators/mono-mother.webp",
+  },
   {
     name: "Bad Weather Club",
     work: "Graphic design",
-    image: "/creators/bad-weather-club.png",
+    image: "/creators/bad-weather-club.webp",
   },
 ];
 

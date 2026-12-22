@@ -31,6 +31,22 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <link
+          rel="preload"
+          href="/fonts/DMSans-VariableFont_opsz,wght.ttf"
+          as="font"
+          type="font/ttf"
+          crossOrigin="use-credentials"
+        />
+        <link
+          rel="preload"
+          href="/fonts/ArchivoBlack-Regular.ttf"
+          as="font"
+          type="font/ttf"
+          crossOrigin="use-credentials"
+        />
+      </head>
       <body className="antialiased">
         <BagProvider>
           {children}

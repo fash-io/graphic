@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 export default function ArchivePage() {
   return (
     <main className="overflow-hidden bg-paper">
-
       <section className="flex min-h-102.5 flex-col justify-end border-b border-ink px-[4.2%] py-17.5 max-md:min-h-82.5 max-md:px-[5%] max-md:py-14.5">
         <p className="mb-6 text-[9px] tracking-[.13em]">
           GRAPHIC. / THE RECORD
@@ -27,7 +26,7 @@ export default function ArchivePage() {
       <article className="grid min-h-155 grid-cols-[58%_42%] max-md:grid-cols-1">
         <div className="relative min-h-155 max-md:min-h-107.5">
           <Image
-            src="/graphic-campaign.png"
+            src="/graphic-campaign.webp"
             alt="GRAPHIC. VOL. 001 campaign artwork"
             fill
             sizes="(max-width: 760px) 100vw, 58vw"

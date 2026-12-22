@@ -5,7 +5,8 @@ import { ArrowRight } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Creator previews | GRAPHIC.",
-  description: "Fictional creator profiles used to preview the GRAPHIC. creator layout.",
+  description:
+    "Fictional creator profiles used to preview the GRAPHIC. creator layout.",
 };
 
 const creators = [
@@ -14,7 +15,7 @@ const creators = [
     name: "Tapeworm Press",
     handle: "@demo.tapeworm",
     medium: "Print / collage (fictional)",
-    image: "/creators/tapeworm-press.png",
+    image: "/creators/tapeworm-press.webp",
     intro: "Collage, print, and torn-paper graphics made for the wall.",
   },
   {
@@ -22,7 +23,7 @@ const creators = [
     name: "Sunny Side Down",
     handle: "@demo.sunny",
     medium: "Illustration (fictional)",
-    image: "/creators/sunny-side-down.png",
+    image: "/creators/sunny-side-down.webp",
     intro: "Bright, oddball illustration with a cheerful point of view.",
   },
   {
@@ -30,7 +31,7 @@ const creators = [
     name: "Mono Mother",
     handle: "@demo.monomother",
     medium: "Linework (fictional)",
-    image: "/creators/mono-mother.png",
+    image: "/creators/mono-mother.webp",
     intro: "Line-led work, sharp portraits, and hand-drawn detail.",
   },
   {
@@ -38,7 +39,7 @@ const creators = [
     name: "Bad Weather Club",
     handle: "@demo.badweather",
     medium: "Graphic design (fictional)",
-    image: "/creators/bad-weather-club.png",
+    image: "/creators/bad-weather-club.webp",
     intro: "Weather reports from the loud end of the visual spectrum.",
   },
 ];
@@ -46,7 +47,6 @@ const creators = [
 export default function CreatorsPage() {
   return (
     <main className="overflow-hidden bg-paper">
-
       <header className="flex min-h-102.5 flex-col justify-end px-[4.2%] py-17.5 max-md:min-h-82.5 max-md:px-[5%] max-md:py-14.5">
         <p className="mb-6 text-[9px] tracking-[.13em]">
           FICTIONAL CREATOR PREVIEW / 4 PROFILES
