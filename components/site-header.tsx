@@ -15,8 +15,17 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b-[1.5px] border-ink bg-paper">
       <div className="mx-auto flex h-16 max-w-360 items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
-        <Logo />
-        <nav aria-label="Main">
+        <span className="font-display tracking-[-0.03em] lg:text-4xl">
+          GRAPHIC <span className="lg:text-3xl">#</span>
+        </span>
+        <span className="font-display space-x-2 text-sm lg:text-base">
+          <span>VOL.001</span>
+          <span className="font-sans">
+            &ndash;&ndash;&ndash;&ndash;&ndash;&ndash;
+          </span>
+          <span>OPEN SUBMISSION</span>
+        </span>
+        {/* <nav aria-label="Main">
           <ul className="flex items-center gap-5 sm:gap-9">
             {NAV.map((item) => {
               const current =
@@ -37,7 +46,7 @@ export function SiteHeader() {
               );
             })}
           </ul>
-        </nav>
+        </nav> */}
       </div>
     </header>
   );

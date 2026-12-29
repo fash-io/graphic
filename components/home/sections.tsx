@@ -172,22 +172,20 @@ export function Workflow() {
         How VOL. 001 gets made.
       </h2>
 
-      <ol className="mt-10 grid gap-12 lg:mt-14 lg:grid-cols-12 lg:items-start lg:gap-x-12 lg:gap-y-24">
+      <ol className="mt-10 grid gap-12 lg:mt-14 lg:grid-cols-12 lg:items-start lg:gap-x-10 lg:gap-y-24">
         {STEPS.map((step, index) => (
           <li
             key={step.title}
             className={cn(
-              "relative",
-              index === 0 && "lg:col-span-4",
-              index === 1 && "lg:col-span-3 lg:col-start-5 lg:mt-12",
-              index === 2 && "lg:col-span-4 lg:col-start-9 lg:mt-5",
+              "relative lg:col-span-4 lg:border-r max-lg:border-b pt-6 pb-10",
+              index === 2 && "lg:border-r-0 max-lg:border-b-0",
             )}
           >
             <div className="px-1">
-              <h3 className="display text-[clamp(1.9rem,3.4vw,2.9rem)] leading-[0.9]">
+              <h3 className="display text-[clamp(2.4rem,3.4vw,3.2rem)] leading-[0.9]">
                 {step.title}
               </h3>
-              <p className="mt-3 max-w-[52ch] text-[1rem] leading-[1.6]">
+              <p className="mt-3 max-w-[52ch] text-[1.1rem] leading-[1.6]">
                 {step.body}
               </p>
             </div>
