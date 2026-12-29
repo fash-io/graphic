@@ -14,7 +14,7 @@ export function HomeCover() {
     <figure className="cover cover-home">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/images/tee-rack.png"
+        src="/images/tee-rack.webp"
         alt="A line of white T-shirts pegged along a wire, each screen-printed with a different oversized hand-drawn letter, seen in blue duotone."
         width={1100}
         height={825}
@@ -50,7 +50,11 @@ export function HomeTitle() {
           credited to you. Any style, any colour, anyone.
         </p>
         <div className="flex flex-col items-start gap-4 lg:col-span-5 lg:col-start-8">
-          <Link id="home-send-artwork" href="/submit" className="btn w-full sm:w-auto">
+          <Link
+            id="home-send-artwork"
+            href="/submit"
+            className="btn w-full sm:w-auto"
+          >
             Send your artwork
             <ArrowRight className="btn-arrow h-[1.2rem] w-[1.2rem]" />
           </Link>

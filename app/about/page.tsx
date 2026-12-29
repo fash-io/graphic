@@ -13,7 +13,7 @@ export default function AboutPage() {
   return (
     <>
       <PageCover
-        src="/images/tee-stack.png"
+        src="/images/tee-stack.webp"
         alt="A folded stack of white T-shirts on a workbench, the top shirt printed with a hand-drawn eye and stars."
         glyph="A"
       />
@@ -27,9 +27,9 @@ export default function AboutPage() {
           </h1>
           <div className="rise rise-3 lg:col-span-4 lg:pb-2">
             <p className="max-w-[40ch] text-[1.0625rem] leading-[1.62] sm:text-[1.125rem]">
-              GRAPHIC. is a creative platform for people with something worth putting on a
-              T-shirt. VOL. 001 is its first collection, and every design in it will start as a
-              submission from this open call.
+              GRAPHIC. is a creative platform for people with something worth
+              putting on a T-shirt. VOL. 001 is its first collection, and every
+              design in it will start as a submission from this open call.
             </p>
           </div>
         </div>
@@ -43,21 +43,24 @@ export default function AboutPage() {
                 &ldquo;Good ideas don&apos;t need an invitation.&rdquo;
               </p>
             </blockquote>
-            <figcaption className="tag mt-6 text-muted">The only manifesto we have</figcaption>
+            <figcaption className="tag mt-6 text-muted">
+              The only manifesto we have
+            </figcaption>
           </figure>
         </div>
 
         <div className="mt-10 grid gap-x-10 gap-y-8 lg:mt-12 lg:grid-cols-12">
           <div className="prose-ink lg:col-span-6 lg:col-start-5">
             <p>
-              The world has enough ideas. We want to find the ones that belong on a T-shirt. Anyone
-              can submit artwork for consideration; selection is based on the work and what the
-              collection needs, not on follower count or who you know.
+              The world has enough ideas. We want to find the ones that belong
+              on a T-shirt. Anyone can submit artwork for consideration;
+              selection is based on the work and what the collection needs, not
+              on follower count or who you know.
             </p>
             <p>
-              GRAPHIC. is a small, independent project. It is not a marketplace, an agency or a
-              print-on-demand shop. VOL. 001 is a first run, and it only exists if good work turns
-              up in the inbox.
+              GRAPHIC. is a small, independent project. It is not a marketplace,
+              an agency or a print-on-demand shop. VOL. 001 is a first run, and
+              it only exists if good work turns up in the inbox.
             </p>
           </div>
         </div>
@@ -71,8 +74,8 @@ export default function AboutPage() {
             </h2>
             <div className="prose-ink mt-6">
               <p>
-                So we printed it on a care label. This is what sending a design does and does not
-                mean for your work.
+                So we printed it on a care label. This is what sending a design
+                does and does not mean for your work.
               </p>
             </div>
             <p className="caption mt-6 max-w-[36ch]">

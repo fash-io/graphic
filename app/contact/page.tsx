@@ -27,7 +27,7 @@ export default function ContactPage() {
   return (
     <>
       <PageCover
-        src="/images/hero-person.png"
+        src="/images/hero-person.webp"
         alt="A person seen from behind in a print studio, wearing a white T-shirt with a spiral sun pulled by hand in blue ink on the back."
         width={900}
         height={1200}
@@ -49,8 +49,9 @@ export default function ContactPage() {
               <a className="link" href="mailto:graphicsteestore@gmail.com">
                 graphicsteestore@gmail.com
               </a>
-              . For artwork submissions, the job ticket is the fastest route: add your question
-              to the notes and we&apos;ll reply to the email you give us.
+              . For artwork submissions, the job ticket is the fastest route:
+              add your question to the notes and we&apos;ll reply to the email
+              you give us.
             </p>
 
             <dl className="mt-10 border-t-[1.5px] border-ink">
@@ -61,7 +62,9 @@ export default function ContactPage() {
                 >
                   <dt className="tag pt-1 text-muted">{route.label}</dt>
                   <dd>
-                    <p className="max-w-[46ch] text-[0.9375rem] leading-[1.65]">{route.text}</p>
+                    <p className="max-w-[46ch] text-[0.9375rem] leading-[1.65]">
+                      {route.text}
+                    </p>
                     <Link
                       href={route.href}
                       className="link mt-3 inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-medium"

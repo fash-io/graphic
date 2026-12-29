@@ -27,14 +27,15 @@ export function Manifesto() {
       <div className="mt-10 grid gap-x-10 gap-y-6 border-t-[1.5px] border-ink pt-5 lg:mt-12 lg:grid-cols-12">
         <div className="prose-ink lg:col-span-5">
           <p>
-            GRAPHIC. invites people to send in original artwork for consideration in its first
-            collection. Selected work may become part of VOL. 001, printed for the first run.
+            GRAPHIC. invites people to send in original artwork for
+            consideration in its first collection. Selected work may become part
+            of VOL. 001, printed for the first run.
           </p>
         </div>
         <div className="prose-ink lg:col-span-5 lg:col-start-7">
           <p>
-            You keep ownership of your original artwork. Nothing gets printed, sold or licensed
-            without a separate agreement with you first.
+            You keep ownership of your original artwork. Nothing gets printed,
+            sold or licensed without a separate agreement with you first.
           </p>
         </div>
       </div>
@@ -74,7 +75,10 @@ function WallPlate({
           height={height}
           loading={priority ? "eager" : "lazy"}
           decoding="async"
-          className={cn("absolute inset-0 h-full w-full object-cover select-none", imgClassName)}
+          className={cn(
+            "absolute inset-0 h-full w-full object-cover select-none",
+            imgClassName,
+          )}
         />
       </div>
     </figure>
@@ -90,8 +94,8 @@ export function Wall() {
         </h2>
         <div className="lg:col-span-4 lg:pb-1">
           <p className="max-w-[40ch] text-[1rem] leading-[1.6]">
-            Prints from the studio rack. The actual line-up is still being chosen — what hangs here
-            is decided by what lands in the inbox.
+            Prints from the studio rack. The actual line-up is still being
+            chosen — what hangs here is decided by what lands in the inbox.
           </p>
           <Link
             href="/submit"
@@ -107,7 +111,7 @@ export function Wall() {
         <WallPlate
           className="lg:col-span-7"
           ratio="aspect-[4/5]"
-          src="/images/hero-person.png"
+          src="/images/hero-person.webp"
           width={900}
           height={1200}
           alt="A person seen from behind in a print studio, wearing a white T-shirt with a spiral sun pulled by hand in blue ink on the back."
@@ -118,7 +122,7 @@ export function Wall() {
         <div className="flex flex-col gap-10 lg:col-span-5">
           <WallPlate
             ratio="aspect-square"
-            src="/images/tee-stack.png"
+            src="/images/tee-stack.webp"
             width={1000}
             height={1000}
             alt="A folded stack of white T-shirts on a workbench, the top shirt printed with a hand-drawn eye and stars."
@@ -129,8 +133,8 @@ export function Wall() {
               One screen, one colour, one shirt at a time.
             </p>
             <p className="mt-3 max-w-[38ch] text-[1rem] leading-[1.6]">
-              Every print is pulled by hand in small runs. No two shirts come out quite the same,
-              and that is the point.
+              Every print is pulled by hand in small runs. No two shirts come
+              out quite the same, and that is the point.
             </p>
           </div>
         </div>
@@ -140,7 +144,7 @@ export function Wall() {
         <WallPlate
           className="lg:col-span-6"
           ratio="aspect-[4/3]"
-          src="/images/squeegee.png"
+          src="/images/squeegee.webp"
           width={1000}
           height={1000}
           alt="Close-up of hands pulling a squeegee of blue ink across a silkscreen on a worn wooden workbench."
@@ -152,8 +156,8 @@ export function Wall() {
             If it fits, it gets printed.
           </p>
           <p className="mt-4 max-w-[44ch] text-[1rem] leading-[1.6]">
-            Selected work is agreed with you first — edits, credit, fee and licence, in writing —
-            and only then does it go on a screen.
+            Selected work is agreed with you first — edits, credit, fee and
+            licence, in writing — and only then does it go on a screen.
           </p>
         </div>
       </div>
@@ -183,7 +187,9 @@ export function Workflow() {
               <h3 className="display text-[clamp(1.9rem,3.4vw,2.9rem)] leading-[0.9]">
                 {step.title}
               </h3>
-              <p className="mt-3 max-w-[52ch] text-[1rem] leading-[1.6]">{step.body}</p>
+              <p className="mt-3 max-w-[52ch] text-[1rem] leading-[1.6]">
+                {step.body}
+              </p>
             </div>
           </li>
         ))}

@@ -12,7 +12,7 @@ export default function SubmitPage() {
   return (
     <>
       <PageCover
-        src="/images/squeegee.png"
+        src="/images/squeegee.webp"
         alt="Close-up of hands pulling a squeegee of blue ink across a silkscreen on a worn wooden workbench."
         glyph="S"
       />
@@ -25,8 +25,8 @@ export default function SubmitPage() {
           </h1>
           <div className="rise rise-2 lg:col-span-4 lg:pb-1">
             <p className="max-w-[38ch] text-[1.0625rem] leading-[1.6]">
-              One design per ticket. Any style, any medium, any colour. Fill it in, send it, and
-              we&apos;ll look at it for VOL. 001.
+              One design per ticket. Any style, any medium, any colour. Fill it
+              in, send it, and we&apos;ll look at it for VOL. 001.
             </p>
           </div>
         </div>

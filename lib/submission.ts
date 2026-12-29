@@ -13,7 +13,7 @@ export type GarmentColour = (typeof GARMENT_COLOURS)[number]["value"];
 
 export const GARMENT_COLOUR_VALUES = GARMENT_COLOURS.map((c) => c.value) as string[];
 
-export const FILE_ACCEPT_ATTR = ".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf";
+export const FILE_ACCEPT_ATTR = ".webp,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf";
 
 export const MAX_TEXT = {
   name: 80,
