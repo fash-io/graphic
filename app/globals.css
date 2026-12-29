@@ -502,6 +502,7 @@
 
   .cover-mark-page {
     font-size: clamp(11.5rem, 27vw, 21.5rem);
+    font-weight: 900;
   }
 
   .cover-misprint {
