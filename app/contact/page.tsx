@@ -31,7 +31,6 @@ export default function ContactPage() {
         alt="A person seen from behind in a print studio, wearing a white T-shirt with a spiral sun pulled by hand in blue ink on the back."
         width={900}
         height={1200}
-        glyph="C"
       />
 
       <section className="mx-auto max-w-360 px-5 pt-8 pb-20 sm:px-8 lg:px-12 lg:pt-12 lg:pb-28">
@@ -48,8 +47,7 @@ export default function ContactPage() {
               For a direct question, email{" "}
               <a className="link" href="mailto:graphicsteestore@gmail.com">
                 graphicsteestore@gmail.com
-              </a>
-              . For artwork submissions, the job ticket is the fastest route:
+              </a>. For artwork submissions, the job ticket is the fastest route:
               add your question to the notes and we&apos;ll reply to the email
               you give us.
             </p>

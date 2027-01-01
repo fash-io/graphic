@@ -11,12 +11,12 @@ export default function Page() {
       <Wall />
       <Workflow />
       <div className="pt-20 lg:pt-32">
-        <CtaBand
+        {/* <CtaBand
           lines={["Submissions", "are open", "for VOL. 001."]}
           buttonLabel="Send your artwork"
           href="/submit"
-          note="One design per ticket. You keep ownership of your artwork."
-        />
+          note="One design per ticket. Rolling until full; February 27 is the target."
+        /> */}
       </div>
     </>
   );

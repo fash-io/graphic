@@ -14,10 +14,9 @@ export default function SubmitPage() {
       <PageCover
         src="/images/squeegee.webp"
         alt="Close-up of hands pulling a squeegee of blue ink across a silkscreen on a worn wooden workbench."
-        glyph="S"
       />
 
-      <section className="mx-auto max-w-[1440px] px-5 pt-8 sm:px-8 lg:px-12 lg:pt-12">
+      <section className="mx-auto max-w-360 px-5 pt-8 sm:px-8 lg:px-12 lg:pt-12">
         <div className="grid items-end gap-x-10 gap-y-6 lg:grid-cols-12">
           <h1 className="display text-[clamp(2.9rem,7.6vw,7rem)] leading-[0.83] lg:col-span-8">
             <span className="block rise">Got something</span>
@@ -32,7 +31,7 @@ export default function SubmitPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1440px] px-5 pt-10 pb-20 sm:px-8 lg:px-12 lg:pt-14 lg:pb-28">
+      <section className="mx-auto max-w-360 px-5 pt-10 pb-20 sm:px-8 lg:px-12 lg:pt-14 lg:pb-28">
         <SubmitForm />
       </section>
     </>

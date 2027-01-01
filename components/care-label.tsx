@@ -3,7 +3,12 @@ import { GHash } from "@/components/logo";
 
 function OwnershipIcon() {
   return (
-    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className="care-icon">
+    <svg
+      viewBox="0 0 48 48"
+      fill="none"
+      aria-hidden="true"
+      className="care-icon"
+    >
       <circle cx="24" cy="24" r="19" stroke="currentColor" strokeWidth="2.2" />
       <path
         d="M30.5 18.4a9.4 9.4 0 1 0 0 11.2"
@@ -17,7 +22,12 @@ function OwnershipIcon() {
 
 function ReviewIcon() {
   return (
-    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className="care-icon">
+    <svg
+      viewBox="0 0 48 48"
+      fill="none"
+      aria-hidden="true"
+      className="care-icon"
+    >
       <path
         d="M4 24c5.5-8.5 12-12.5 20-12.5S38.5 15.5 44 24c-5.5 8.5-12 12.5-20 12.5S9.5 32.5 4 24Z"
         stroke="currentColor"
@@ -31,9 +41,23 @@ function ReviewIcon() {
 
 function AgreementIcon() {
   return (
-    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className="care-icon">
-      <path d="M9 5h30v38H9z" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="miter" />
-      <path d="M15 13h18M15 19h18M15 25h11" stroke="currentColor" strokeWidth="2.2" />
+    <svg
+      viewBox="0 0 48 48"
+      fill="none"
+      aria-hidden="true"
+      className="care-icon"
+    >
+      <path
+        d="M9 5h30v38H9z"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinejoin="miter"
+      />
+      <path
+        d="M15 13h18M15 19h18M15 25h11"
+        stroke="currentColor"
+        strokeWidth="2.2"
+      />
       <path
         d="M14 35.5c2.4-3.2 4.2-3.4 6.1-.4s3.6 2.3 5.8-.5 4.4-2.6 8-1.2"
         stroke="currentColor"
@@ -69,10 +93,10 @@ export function CareLabel() {
         <div className="thread" aria-hidden="true" />
 
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pb-4">
-  <p>
-    <GHash className="text-[1.7rem]" />
-    <span className="sr-only">GRAPHIC.</span>
-  </p>
+          <p>
+            <GHash className="text-[1.7rem]" />
+            <span className="sr-only">GRAPHIC.</span>
+          </p>
           <p className="tag max-w-[17rem] text-right leading-relaxed text-muted">
             Care label — for the artwork, not the shirt
           </p>
@@ -85,7 +109,9 @@ export function CareLabel() {
               <h3 className="display text-[clamp(1.45rem,2.4vw,1.85rem)] leading-[0.95]">
                 {row.title}
               </h3>
-              <p className="mt-1.5 max-w-[52ch] text-[0.9375rem] leading-[1.65]">{row.body}</p>
+              <p className="mt-1.5 max-w-[52ch] text-[0.9375rem] leading-[1.65]">
+                {row.body}
+              </p>
             </div>
           </div>
         ))}
@@ -94,7 +120,8 @@ export function CareLabel() {
           <div>
             <p className="tag">100% original artwork</p>
             <p className="mt-1 max-w-[34ch] text-[0.8125rem] leading-relaxed text-muted">
-              If selected, everything is agreed in writing before anything is printed.
+              If selected, everything is agreed in writing before anything is
+              printed.
             </p>
           </div>
           <div className="flex items-end gap-3">

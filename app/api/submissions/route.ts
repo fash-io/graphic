@@ -67,7 +67,7 @@ export async function POST(request: Request) {
   if (!payload) return fail("That submission didn't come through properly. Try again.");
 
   // Honeypot field that real visitors never see.
-  if (text(payload.fax, 200)) return fail("That submission didn't come through properly.");
+  if (text(payload.website, 200)) return fail("That submission didn't come through properly.");
 
   const name = text(payload.name, MAX_TEXT.name);
   const email = text(payload.email, MAX_TEXT.email).toLowerCase();

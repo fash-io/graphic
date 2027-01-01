@@ -64,27 +64,35 @@ function validate(values: Values, file: File | null, consent: boolean): Errors {
   const errors: Errors = {};
 
   const name = values.name.trim();
-  if (!name) errors.name = "Add the name you want credited.";
+  if (!name) errors.name = "Enter your name or studio handle.";
   else if (name.length < 2) errors.name = "That name is a little short.";
-  else if (name.length > MAX_TEXT.name) errors.name = "Keep the name under 80 characters.";
+  else if (name.length > MAX_TEXT.name)
+    errors.name = "Keep the name under 80 characters.";
 
   const email = values.email.trim();
-  if (!email) errors.email = "Add an email address so we can reply.";
+  if (!email)
+    errors.email =
+      "Enter a valid email address so we can reply about VOL. 001.";
   else if (!EMAIL_RE.test(email) || email.length > MAX_TEXT.email)
-    errors.email = "That email address doesn't look complete.";
+    errors.email =
+      "Enter a valid email address so we can reply about VOL. 001.";
 
-  if (values.social.length > MAX_TEXT.social) errors.social = "Keep this under 100 characters.";
+  if (values.social.length > MAX_TEXT.social)
+    errors.social = "Keep this under 100 characters.";
 
   const title = values.title.trim();
-  if (!title) errors.title = "Give the piece a title, even a working one.";
-  else if (title.length > MAX_TEXT.title) errors.title = "Keep the title under 120 characters.";
+  if (!title) errors.title = "Add a title for this design.";
+  else if (title.length > MAX_TEXT.title)
+    errors.title = "Keep the title under 120 characters.";
 
   if (values.description.length > MAX_TEXT.description)
-    errors.description = "Shorten the note to 600 characters or fewer.";
+    errors.description = "Keep notes to 600 characters or fewer.";
 
-  if (!file) errors.artwork = "Add your artwork: a PNG, JPG or PDF up to 10 MB.";
+  if (!file)
+    errors.artwork = "Attach one artwork file (PNG, JPG, or PDF, up to 10 MB).";
 
-  if (!consent) errors.consent = "Tick the box to confirm the artwork is yours to send.";
+  if (!consent)
+    errors.consent = "Confirm ownership and review terms before submitting.";
 
   return errors;
 }
@@ -92,14 +100,18 @@ function validate(values: Values, file: File | null, consent: boolean): Errors {
 function fileProblem(file: File): string | null {
   const typeOk = (ACCEPTED_FILE_TYPES as readonly string[]).includes(file.type);
   const extOk = EXT_RE.test(file.name);
-  if (!typeOk && !extOk) return "Use a PNG, JPG or PDF.";
+  if (!typeOk && !extOk)
+    return "Unsupported format. Upload a PNG, JPG, or PDF.";
   if (file.size === 0) return "That file looks empty.";
-  if (file.size > MAX_FILE_BYTES) return "That file is over 10 MB. Export a smaller one.";
+  if (file.size > MAX_FILE_BYTES)
+    return "File is over 10 MB. Export a smaller PNG, JPG, or PDF, or link a preview in notes.";
   return null;
 }
 
 function colourLabel(value: string): string {
-  return GARMENT_COLOURS.find((c) => c.value === value)?.label ?? "No preference";
+  return (
+    GARMENT_COLOURS.find((c) => c.value === value)?.label ?? "No preference"
+  );
 }
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -118,7 +130,7 @@ export function SubmitForm() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [dragging, setDragging] = useState(false);
-  const [fax, setFax] = useState("");
+  const [website, setWebsite] = useState("");
   const [status, setStatus] = useState<"idle" | "uploading" | "filing">("idle");
   const [progress, setProgress] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
@@ -199,6 +211,41 @@ export function SubmitForm() {
     takeFile(event.dataTransfer.files?.[0] ?? null);
   }
 
+  function uploadArtwork(candidate: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      const form = new FormData();
+      form.append("artwork", candidate);
+      xhr.open("POST", "/api/uploads");
+      xhr.responseType = "json";
+      xhr.upload.addEventListener("progress", (event) => {
+        if (event.lengthComputable) {
+          setProgress(Math.round((event.loaded / event.total) * 100));
+        }
+      });
+      xhr.addEventListener("load", () => {
+        const data = xhr.response as {
+          pathname?: string;
+          error?: string;
+        } | null;
+        if (xhr.status >= 200 && xhr.status < 300 && data?.pathname) {
+          resolve(data.pathname);
+          return;
+        }
+        reject(
+          new Error(data?.error ?? "The artwork didn't finish uploading."),
+        );
+      });
+      xhr.addEventListener("error", () =>
+        reject(new Error("The artwork didn't finish uploading.")),
+      );
+      xhr.addEventListener("abort", () =>
+        reject(new Error("The artwork upload was cancelled.")),
+      );
+      xhr.send(form);
+    });
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
@@ -219,19 +266,7 @@ export function SubmitForm() {
       let blobPathname = "";
 
       try {
-        const form = new FormData();
-        form.append("artwork", file);
-        const uploadResponse = await fetch("/api/uploads", {
-          method: "POST",
-          body: form,
-        });
-        const uploadData = (await uploadResponse.json().catch(() => null)) as
-          | { pathname?: string; error?: string }
-          | null;
-        if (!uploadResponse.ok || !uploadData?.pathname) {
-          throw new Error(uploadData?.error ?? "The artwork didn't finish uploading.");
-        }
-        blobPathname = uploadData.pathname;
+        blobPathname = await uploadArtwork(file);
       } catch (error) {
         console.error("[v0] artwork upload failed:", error);
         throw new Error(
@@ -251,24 +286,30 @@ export function SubmitForm() {
           colour: values.colour,
           description: values.description.trim(),
           consent: true,
-          fax,
+          website,
           artwork: { pathname: blobPathname, fileName: file.name },
         }),
       });
-      const data = (await response.json().catch(() => null)) as
-        | { receipt?: Receipt; error?: string }
-        | null;
+      const data = (await response.json().catch(() => null)) as {
+        receipt?: Receipt;
+        error?: string;
+      } | null;
 
       if (!response.ok || !data?.receipt) {
         throw new Error(
-          data?.error ?? "We couldn't file that ticket just now. Try again in a minute.",
+          data?.error ??
+            "Couldn't send your ticket right now. Your form details are still here—try again or email graphicsteestore@gmail.com.",
         );
       }
 
       setReceipt(data.receipt);
     } catch (error) {
       setFormError(
-        error instanceof Error ? error.message : "Something went wrong. Try again in a minute.",
+        error instanceof TypeError
+          ? "Couldn't send your ticket right now. Your form details are still here—try again or email graphicsteestore@gmail.com."
+          : error instanceof Error
+            ? error.message
+            : "Couldn't send your ticket right now. Your form details are still here—try again or email graphicsteestore@gmail.com.",
       );
     } finally {
       setStatus("idle");
@@ -281,7 +322,7 @@ export function SubmitForm() {
     setValues(INITIAL_VALUES);
     setConsent(false);
     setFile(null);
-    setFax("");
+    setWebsite("");
     setErrors({});
     setFormError(null);
     requestAnimationFrame(() => {
@@ -299,21 +340,25 @@ export function SubmitForm() {
               <div role="status" aria-live="polite">
                 <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-8">
                   <div>
-                    <p className="tag text-muted">Ticket received</p>
+                    <p className="tag text-muted">Ticket received — VOL. 001</p>
                     <h2
                       ref={receiptHeadingRef}
                       tabIndex={-1}
                       className="display mt-4 text-[clamp(2.9rem,6vw,5rem)] leading-[0.84] outline-none"
                     >
-                      We&apos;ve got it.
+                      Ticket received — VOL. 001
                     </h2>
                     <p className="mt-5 max-w-[46ch] text-[1.0625rem] leading-[1.62]">
-                      Thanks, {receipt.name.split(" ")[0]}. &ldquo;{receipt.title}&rdquo; is in the
-                      pile for VOL. 001. Keep this ticket: the reference is how we&apos;ll talk
-                      about it.
+                      Reference #{receipt.reference} · {receipt.title} ·{" "}
+                      {receipt.fileName}
                     </p>
                   </div>
-                  <Stamp top="Received" bottom={receipt.reference} tilt="5deg" size="xl" />
+                  <Stamp
+                    top="Received"
+                    bottom={receipt.reference}
+                    tilt="5deg"
+                    size="xl"
+                  />
                 </div>
 
                 <dl className="mt-10 border-t-[1.5px] border-ink text-[0.9375rem]">
@@ -321,24 +366,38 @@ export function SubmitForm() {
                     { label: "Reference", value: receipt.reference },
                     {
                       label: "Received",
-                      value: new Date(receipt.receivedAt).toLocaleDateString("en-GB", {
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      }),
+                      value: new Date(receipt.receivedAt).toLocaleDateString(
+                        "en-GB",
+                        {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        },
+                      ),
                     },
                     { label: "Maker", value: receipt.name },
                     { label: "Email", value: receipt.email },
                     { label: "Design", value: receipt.title },
-                    { label: "Garment colour", value: colourLabel(receipt.colour) },
+                    {
+                      label: "Garment colour",
+                      value: colourLabel(receipt.colour),
+                    },
                     { label: "File", value: receipt.fileName },
                   ].map((row) => (
                     <div
                       key={row.label}
                       className="grid grid-cols-1 gap-y-1 border-b border-ink/25 py-3 min-[420px]:grid-cols-[7.5rem_minmax(0,1fr)] min-[420px]:gap-x-4 min-[420px]:gap-y-0 sm:grid-cols-[10rem_minmax(0,1fr)]"
                     >
-                      <dt className="tag text-muted min-[420px]:pt-0.5">{row.label}</dt>
-                      <dd className={row.label === "Reference" ? "wrap-break-word whitespace-nowrap" : "wrap-break-word"}>
+                      <dt className="tag text-muted min-[420px]:pt-0.5">
+                        {row.label}
+                      </dt>
+                      <dd
+                        className={
+                          row.label === "Reference"
+                            ? "wrap-break-word whitespace-nowrap"
+                            : "wrap-break-word"
+                        }
+                      >
                         {row.value}
                       </dd>
                     </div>
@@ -346,9 +405,11 @@ export function SubmitForm() {
                 </dl>
 
                 <p className="mt-6 max-w-[54ch] text-[0.9375rem] leading-relaxed">
-                  If your work is selected for VOL. 001, we&apos;ll write to {receipt.email}.
-                  Nothing is printed, sold or licensed without a separate agreement with you
-                  first.
+                  We&apos;ve logged your submission for rolling review (target:
+                  February 27). You keep ownership of your artwork— nothing is
+                  printed, sold, or licensed without a separate written
+                  agreement. We&apos;ll write to {receipt.email} if your work is
+                  selected.
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
@@ -356,9 +417,18 @@ export function SubmitForm() {
                     Send another design
                     <PlusIcon className="btn-arrow h-[1.1rem] w-[1.1rem]" />
                   </button>
-                  <Link href="/about" className="link inline-flex min-h-11 items-center text-[0.9375rem]">
+                  <Link
+                    href="/about"
+                    className="link inline-flex min-h-11 items-center text-[0.9375rem]"
+                  >
                     Read the care label
                   </Link>
+                  <a
+                    href="mailto:graphicsteestore@gmail.com"
+                    className="link inline-flex min-h-11 items-center text-[0.9375rem]"
+                  >
+                    graphicsteestore@gmail.com
+                  </a>
                 </div>
               </div>
             ) : (
@@ -391,7 +461,9 @@ export function SubmitForm() {
                       value={values.name}
                       onChange={(event) => update("name", event.target.value)}
                       onBlur={() => validateOnBlur("name")}
+                      aria-label="Creator name (required)"
                       aria-invalid={errors.name ? "true" : undefined}
+                      aria-errormessage={errors.name ? "name-error" : undefined}
                       aria-describedby={errors.name ? "name-error" : undefined}
                     />
                     <FieldError id="name-error" message={errors.name} />
@@ -416,8 +488,14 @@ export function SubmitForm() {
                       value={values.email}
                       onChange={(event) => update("email", event.target.value)}
                       onBlur={() => validateOnBlur("email")}
+                      aria-label="Email address (required)"
                       aria-invalid={errors.email ? "true" : undefined}
-                      aria-describedby={errors.email ? "email-error" : undefined}
+                      aria-errormessage={
+                        errors.email ? "email-error" : undefined
+                      }
+                      aria-describedby={
+                        errors.email ? "email-error" : undefined
+                      }
                     />
                     <FieldError id="email-error" message={errors.email} />
                   </div>
@@ -438,8 +516,14 @@ export function SubmitForm() {
                       value={values.social}
                       onChange={(event) => update("social", event.target.value)}
                       onBlur={() => validateOnBlur("social")}
+                      aria-label="Instagram or website (optional)"
                       aria-invalid={errors.social ? "true" : undefined}
-                      aria-describedby={errors.social ? "social-error" : undefined}
+                      aria-errormessage={
+                        errors.social ? "social-error" : undefined
+                      }
+                      aria-describedby={
+                        errors.social ? "social-error" : undefined
+                      }
                     />
                     <FieldError id="social-error" message={errors.social} />
                   </div>
@@ -466,15 +550,26 @@ export function SubmitForm() {
                         placeholder="Working titles are fine"
                         className="field-input"
                         value={values.title}
-                        onChange={(event) => update("title", event.target.value)}
+                        onChange={(event) =>
+                          update("title", event.target.value)
+                        }
                         onBlur={() => validateOnBlur("title")}
+                        aria-label="Design title (required)"
                         aria-invalid={errors.title ? "true" : undefined}
-                        aria-describedby={errors.title ? "title-error" : undefined}
+                        aria-errormessage={
+                          errors.title ? "title-error" : undefined
+                        }
+                        aria-describedby={
+                          errors.title ? "title-error" : undefined
+                        }
                       />
                       <FieldError id="title-error" message={errors.title} />
                     </div>
 
-                    <fieldset aria-describedby="colour-hint" className="min-w-0">
+                    <fieldset
+                      aria-describedby="colour-hint"
+                      className="min-w-0"
+                    >
                       <legend className="field-label w-full">
                         <span>Preferred garment colour</span>
                         <span className="field-optional">One</span>
@@ -488,21 +583,18 @@ export function SubmitForm() {
                               value={colour.value}
                               checked={values.colour === colour.value}
                               onChange={() => update("colour", colour.value)}
+                              onClick={() => {
+                                if (values.colour === colour.value) {
+                                  update("colour", "no-preference");
+                                }
+                              }}
                               className="sr-only"
                             />
                             <span
                               className="swatch-chip"
                               aria-hidden="true"
-                              style={
-                                colour.chip === "reg-mark"
-                                  ? undefined
-                                  : { backgroundColor: colour.chip }
-                              }
-                            >
-                              {colour.chip === "reg-mark" ? (
-                                <span className="display text-[1.05rem] leading-none text-blue">#</span>
-                              ) : null}
-                            </span>
+                              style={{ backgroundColor: colour.chip }}
+                            />
                             <span className="swatch-name">{colour.label}</span>
                             <span className="swatch-mark" aria-hidden="true">
                               <CheckIcon className="h-[0.7rem] w-[0.7rem]" />
@@ -510,8 +602,13 @@ export function SubmitForm() {
                           </label>
                         ))}
                       </div>
-                      <p id="colour-hint" className="mt-2.5 text-[0.8125rem] leading-relaxed text-muted">
-                        It doesn&apos;t lock you in. We&apos;ll talk about it if the design is picked.
+                      <p
+                        id="colour-hint"
+                        className="mt-2.5 text-[0.8125rem] leading-relaxed text-muted"
+                      >
+                        Leave this unselected if you have no colour preference.
+                        Add a custom hex/swatch or colour note in Anything we
+                        should know?
                       </p>
                     </fieldset>
 
@@ -528,16 +625,30 @@ export function SubmitForm() {
                         placeholder="How it should be printed, what it means, where it came from."
                         className="field-input"
                         value={values.description}
-                        onChange={(event) => update("description", event.target.value)}
+                        onChange={(event) =>
+                          update("description", event.target.value)
+                        }
                         onBlur={() => validateOnBlur("description")}
+                        aria-label="Anything we should know? Up to 600 characters (optional)"
                         aria-invalid={errors.description ? "true" : undefined}
+                        aria-errormessage={
+                          errors.description ? "description-error" : undefined
+                        }
                         aria-describedby={
-                          errors.description ? "description-error description-count" : "description-count"
+                          errors.description
+                            ? "description-error description-count"
+                            : "description-count"
                         }
                       />
                       <div className="flex items-start justify-between gap-4">
-                        <FieldError id="description-error" message={errors.description} />
-                        <p id="description-count" className="caption ml-auto mt-0.5 shrink-0 tabular-nums">
+                        <FieldError
+                          id="description-error"
+                          message={errors.description}
+                        />
+                        <p
+                          id="description-count"
+                          className="caption ml-auto mt-0.5 shrink-0 tabular-nums"
+                        >
                           {values.description.length}/{MAX_TEXT.description}
                         </p>
                       </div>
@@ -545,8 +656,12 @@ export function SubmitForm() {
 
                     <div className="sm:col-span-2">
                       <p className="field-label" id="artwork-label">
-                        <span>Artwork file <span aria-hidden="true">*</span></span>
-                        <span className="field-optional">PNG, JPG or PDF — 10 MB max</span>
+                        <span>
+                          Artwork file <span aria-hidden="true">*</span>
+                        </span>
+                        <span className="field-optional">
+                          PNG, JPG or PDF — 10 MB max
+                        </span>
                       </p>
                       <div className="dropzone-wrap mt-2.5">
                         <label
@@ -575,15 +690,22 @@ export function SubmitForm() {
                                   className="dropzone-thumb"
                                 />
                               ) : (
-                                <span className="dropzone-file-badge" aria-hidden="true">
+                                <span
+                                  className="dropzone-file-badge"
+                                  aria-hidden="true"
+                                >
                                   PDF
                                 </span>
                               )}
-                              <span className="max-w-full break-all text-[0.9375rem] font-medium">
+                              <span
+                                aria-live="polite"
+                                className="max-w-full break-all text-[0.9375rem] font-medium"
+                              >
                                 {file.name}
                               </span>
-                              <span className="caption">
-                                {formatBytes(file.size)} — click or drop to replace
+                              <span aria-live="polite" className="caption">
+                                {formatBytes(file.size)} — click or drop to
+                                replace
                               </span>
                             </>
                           ) : (
@@ -597,7 +719,9 @@ export function SubmitForm() {
                               <span className="display text-[1.6rem] leading-none">
                                 Drop your artwork here
                               </span>
-                              <span className="caption">or click to choose a file from your device</span>
+                              <span className="caption">
+                                or click to choose a file from your device
+                              </span>
                             </>
                           )}
                           <input
@@ -608,8 +732,14 @@ export function SubmitForm() {
                             accept={FILE_ACCEPT_ATTR}
                             className="sr-only"
                             onChange={onFileChange}
+                            aria-label="Artwork file — PNG, JPG, or PDF, up to 10 MB (required)"
                             aria-invalid={errors.artwork ? "true" : undefined}
-                            aria-describedby={errors.artwork ? "artwork-error" : undefined}
+                            aria-errormessage={
+                              errors.artwork ? "artwork-error" : undefined
+                            }
+                            aria-describedby={
+                              errors.artwork ? "artwork-error" : undefined
+                            }
                           />
                         </label>
                         {file ? (
@@ -640,39 +770,65 @@ export function SubmitForm() {
                       type="checkbox"
                       className="consent-input"
                       checked={consent}
+                      required
+                      aria-label="I confirm this is my original artwork and understand nothing is printed, sold, or licensed without a separate written agreement."
                       onChange={(event) => {
                         setConsent(event.target.checked);
                         clearError("consent");
                       }}
                       aria-invalid={errors.consent ? "true" : undefined}
-                      aria-describedby={errors.consent ? "consent-error" : "consent-note"}
+                      aria-errormessage={
+                        errors.consent ? "consent-error" : undefined
+                      }
+                      aria-describedby={
+                        errors.consent
+                          ? "consent-error consent-note consent-terms"
+                          : "consent-note consent-terms"
+                      }
                     />
                     <span className="consent-box" aria-hidden="true">
                       <CheckIcon />
                     </span>
                     <span className="max-w-[58ch] text-[0.9375rem] leading-[1.6]">
-                      I made this artwork, or I have permission to send it. I&apos;m happy for
-                      GRAPHIC. to review it for VOL. 001, and I understand a submission
-                      doesn&apos;t guarantee selection.
+                      I confirm this is my original artwork and understand
+                      nothing is printed, sold, or licensed without a separate
+                      written agreement.
                     </span>
                   </label>
                   <FieldError id="consent-error" message={errors.consent} />
-                  <p id="consent-note" className="mt-4 max-w-[58ch] text-[0.8125rem] leading-relaxed text-muted">
-                    You keep ownership. This permission is only for review; anything commercial is
-                    agreed separately, in writing.
+                  <p
+                    id="consent-note"
+                    className="mt-4 max-w-[58ch] text-[0.8125rem] leading-relaxed text-muted"
+                  >
+                    You keep ownership. This permission is only for review;
+                    anything commercial is agreed separately, in writing.
+                  </p>
+                  <p
+                    id="consent-terms"
+                    className="mt-2 text-[0.8125rem] leading-relaxed text-muted"
+                  >
+                    Required. Read the{" "}
+                    <Link href="/terms" className="link text-ink">
+                      Terms
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/privacy" className="link text-ink">
+                      Privacy
+                    </Link>{" "}
+                    before sending.
                   </p>
                 </div>
 
                 <div className="honeypot" aria-hidden="true">
-                  <label htmlFor="fax">Fax</label>
+                  <label htmlFor="website">Website</label>
                   <input
-                    id="fax"
-                    name="fax"
+                    id="website"
+                    name="website"
                     type="text"
                     tabIndex={-1}
                     autoComplete="off"
-                    value={fax}
-                    onChange={(event) => setFax(event.target.value)}
+                    value={website}
+                    onChange={(event) => setWebsite(event.target.value)}
                   />
                 </div>
 
@@ -701,7 +857,8 @@ export function SubmitForm() {
                     ) : null}
                   </button>
                   <p className="max-w-[32ch] text-[0.8125rem] leading-relaxed text-muted">
-                    Your receipt appears on this page when the ticket goes through.
+                    Your receipt appears on this page when the ticket goes
+                    through.
                   </p>
                 </div>
               </form>
@@ -711,9 +868,17 @@ export function SubmitForm() {
           <aside className="min-w-0 border-t-[1.5px] border-dashed border-ink lg:col-span-4 lg:border-l-[1.5px] lg:border-t-0">
             <div className="p-6 sm:p-8 lg:sticky lg:top-24 lg:p-9">
               <p className="tag text-muted">Ticket stub — keep</p>
-              <Stamp top="One design" bottom="per ticket" tilt="4deg" size="sm" className="mt-5" />
+              <Stamp
+                top="One design"
+                bottom="per ticket"
+                tilt="4deg"
+                size="sm"
+                className="mt-5"
+              />
 
-              <h3 className="display mt-8 text-[1.6rem] leading-none">What you need</h3>
+              <h3 className="display mt-8 text-[1.6rem] leading-none">
+                What you need
+              </h3>
               <ul className="mt-4 flex flex-col gap-2.5 text-[0.9375rem] leading-[1.55]">
                 {[
                   "Your artwork: PNG, JPG or PDF, 10 MB max",
@@ -722,19 +887,26 @@ export function SubmitForm() {
                   "A way to reach you",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
-                    <span aria-hidden="true" className="mt-[0.45rem] h-[0.55rem] w-[0.55rem] shrink-0 border-[1.5px] border-ink" />
+                    <span
+                      aria-hidden="true"
+                      className="mt-[0.45rem] h-[0.55rem] w-[0.55rem] shrink-0 border-[1.5px] border-ink"
+                    />
                     {item}
                   </li>
                 ))}
               </ul>
 
-              <h3 className="display mt-8 text-[1.6rem] leading-none">What happens next</h3>
+              <h3 className="display mt-8 text-[1.6rem] leading-none">
+                What happens next
+              </h3>
               <p className="mt-3 max-w-[34ch] text-[0.9375rem] leading-[1.6]">
-                Your ticket lands in the pile for VOL. 001 and is reviewed with the others. If your
-                work is selected, we reply to the email you gave us.
+                Your ticket lands in the pile for VOL. 001 and is reviewed with
+                the others. If your work is selected, we reply to the email you
+                gave us.
               </p>
               <p className="mt-3 max-w-[34ch] text-[0.9375rem] leading-[1.6]">
-                Sending more than one idea? Fill in a fresh ticket for each design.
+                Sending more than one idea? Fill in a fresh ticket for each
+                design.
               </p>
 
               <div className="mt-8 border-t border-ink/30 pt-4">

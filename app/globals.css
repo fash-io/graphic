@@ -177,6 +177,11 @@
     border-color: var(--blue-deep);
   }
 
+  .btn:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+
   .btn:active {
     transform: translateY(1px);
   }
@@ -457,7 +462,7 @@
   }
 
   .cover-home {
-    height: clamp(25rem, 70vh, 45rem);
+    height: clamp(25rem, 65vh, 45rem);
   }
 
   .cover-home .cover-media {
@@ -613,12 +618,7 @@
   }
 
   .honeypot {
-    position: absolute;
-    left: -10000px;
-    top: auto;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
+    display: none;
   }
 
   .form-alert {
@@ -753,6 +753,13 @@
 
   .field-input:hover {
     border-bottom-color: var(--blue);
+  }
+
+  .footer-link[aria-current="page"] {
+    color: var(--blue);
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.24em;
   }
 
   .field-input:focus {

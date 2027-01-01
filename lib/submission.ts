@@ -6,12 +6,14 @@ export const GARMENT_COLOURS = [
   { value: "white", label: "White tee", chip: "#ffffff" },
   { value: "black", label: "Black tee", chip: "#141614" },
   { value: "heather", label: "Heather grey", chip: "#a9aea6" },
-  { value: "no-preference", label: "You pick", chip: "reg-mark" },
 ] as const;
 
 export type GarmentColour = (typeof GARMENT_COLOURS)[number]["value"];
 
-export const GARMENT_COLOUR_VALUES = GARMENT_COLOURS.map((c) => c.value) as string[];
+export const GARMENT_COLOUR_VALUES = [
+  ...GARMENT_COLOURS.map((c) => c.value),
+  "no-preference",
+] as string[];
 
 export const FILE_ACCEPT_ATTR = ".webp,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf";
 

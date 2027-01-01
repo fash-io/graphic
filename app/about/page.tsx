@@ -14,8 +14,7 @@ export default function AboutPage() {
     <>
       <PageCover
         src="/images/tee-stack.webp"
-        alt="A folded stack of white T-shirts on a workbench, the top shirt printed with a hand-drawn eye and stars."
-        glyph="A"
+        alt="A close blue-duotone crop of a white T-shirt printed with a hand-drawn eye and stars, from a folded stack on a workbench."
       />
 
       <section className="mx-auto max-w-360 px-5 pt-8 sm:px-8 lg:px-12 lg:pt-12">
@@ -88,13 +87,16 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <div className="pt-20 lg:pt-28">
+      <div className="pt-20 pb-24 lg:pt-28 lg:pb-32">
         <CtaBand
           lines={["Put your work", "out there."]}
           buttonLabel="Send your artwork"
           href="/submit"
-          note="Every submission is reviewed for VOL. 001. You keep ownership of your artwork."
-          secondary={{ href: "/contact", label: "Questions first? Talk to us" }}
+          note="Every submission is reviewed for VOL. 001. One design per ticket."
+          secondary={{
+            href: "mailto:graphicsteestore@gmail.com",
+            label: "graphicsteestore@gmail.com",
+          }}
         />
       </div>
     </>

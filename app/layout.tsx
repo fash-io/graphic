@@ -4,7 +4,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { SubmitCta } from "@/components/submit-cta";
+import { ScrollToTop } from "@/components/scroll-to-top";
 
 const staatliches = localFont({
   src: "../public/fonts/staatliches-latin.woff2",
@@ -77,6 +77,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${staatliches.variable} ${dmSans.variable} ${alegreya.variable} bg-paper`}
     >
       <body className="bg-paper font-sans text-ink antialiased">
@@ -84,10 +85,10 @@ export default function RootLayout({
           Skip to content
         </a>
         <SiteHeader />
+        <ScrollToTop />
         <main id="main">{children}</main>
         <SiteFooter />
-        <SubmitCta />
-        <div className="grain" aria-hidden="true" />
+        <div className="grain z-100" aria-hidden="true" />
         {process.env.NODE_ENV === "production" && <Analytics />}
       </body>
     </html>

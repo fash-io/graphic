@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Logo } from "@/components/logo";
 
 const NAV = [
   { href: "/about", label: "About" },
@@ -13,18 +12,36 @@ export function SiteHeader() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-30 border-b-[1.5px] border-ink bg-paper">
+    <header className="z-51 sticky top-0 border-b-[1.5px] border-ink bg-paper">
       <div className="mx-auto flex h-16 max-w-360 items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
-        <span className="font-display tracking-[-0.03em] lg:text-4xl">
-          GRAPHIC <span className="lg:text-3xl">#</span>
-        </span>
-        <span className="font-display space-x-2 text-sm lg:text-base">
-          <span>VOL.001</span>
-          <span className="font-sans">
-            &ndash;&ndash;&ndash;&ndash;&ndash;&ndash;
+        <Link
+          href="/"
+          className="font-display max-md:tracking-[-0.03em] lg:text-3xl text-xl"
+        >
+          GRAPHIC{" "}
+          <span className="lg:text-2xl text-base text-blue scale-125 max-lg:inline-block max-lg:-ml-px -ml-1">
+            #
+          </span>
+        </Link>
+        <Link
+          href="/submit"
+          className="font-display flex items-center gap-2 text-sm lg:text-base"
+        >
+          <span>
+            VOL.{"  "}
+            <span className="font-sans font-black tabular-nums tracking-[0.04em]">
+              001
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className="hidden h-px w-8 bg-ink/40 sm:block"
+          />
+          <span aria-hidden="true" className="sm:hidden">
+            ·
           </span>
           <span>OPEN SUBMISSION</span>
-        </span>
+        </Link>
         {/* <nav aria-label="Main">
           <ul className="flex items-center gap-5 sm:gap-9">
             {NAV.map((item) => {

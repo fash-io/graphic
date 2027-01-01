@@ -6,7 +6,7 @@ export async function GET(request: Request) {
     return new Response("Authentication required.", {
       status: 401,
       headers: {
-        "WWW-Authenticate": 'Basic realm="GRAPHIC admin", charset="UTF-8"',
+        "WWW-Authenticate": 'Basic realm="GRAPHIC. admin", charset="UTF-8"',
         "Cache-Control": "no-store",
       },
     });

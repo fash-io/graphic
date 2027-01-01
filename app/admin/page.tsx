@@ -32,7 +32,9 @@ export default async function AdminPage() {
             Upload desk.
           </h1>
         </div>
-        <p className="text-[0.9375rem] text-muted">{rows.length} recent submissions</p>
+        <p className="text-[0.9375rem] text-muted">
+          {rows.length} recent submissions
+        </p>
       </div>
 
       <div className="mt-10 overflow-x-auto border-[1.5px] border-ink bg-surface">
@@ -58,10 +60,14 @@ export default async function AdminPage() {
                     year: "numeric",
                   })}
                 </td>
-                <td className="p-4 font-semibold whitespace-nowrap">{row.reference}</td>
+                <td className="p-4 font-semibold whitespace-nowrap">
+                  {row.reference}
+                </td>
                 <td className="p-4">{row.name}</td>
                 <td className="p-4">
-                  <a className="link" href={`mailto:${row.email}`}>{row.email}</a>
+                  <a className="link" href={`mailto:${row.email}`}>
+                    {row.email}
+                  </a>
                 </td>
                 <td className="p-4">
                   <strong>{row.title}</strong>
@@ -76,8 +82,12 @@ export default async function AdminPage() {
                   >
                     Open artwork
                   </a>
-                  <span className="block break-all text-muted">{row.fileName}</span>
-                  <span className="block text-muted">{formatBytes(row.fileSize)} · {row.fileType}</span>
+                  <span className="block break-all text-muted">
+                    {row.fileName}
+                  </span>
+                  <span className="block text-muted">
+                    {formatBytes(row.fileSize)} · {row.fileType}
+                  </span>
                 </td>
                 <td className="p-4 max-w-md">{row.description ?? "—"}</td>
               </tr>
