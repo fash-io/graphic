@@ -27,7 +27,7 @@ export function HomeTitle() {
         <span className="block rise text-[clamp(3.6rem,18.6vw,17.875rem)]">
           Put your art
         </span>
-        <div className="rise rise-1 flex items-baseline justify-between md:-gap-3 flex-nowrap">
+        <div className="rise rise-1 flex items-baseline justify-between md:gap-3 flex-nowrap">
           <span>out</span>
           <img
             src="/images/tee-rack.webp"
